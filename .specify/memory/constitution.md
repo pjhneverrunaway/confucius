@@ -1,50 +1,44 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Confucius Constitution
+
+## Project Overview
+Confucius is a 1:1 chat-based conflict-mediation service (primarily aimed at
+couples): two members each submit their account of a dispute, then an AI
+returns an opinion on who is more at fault. This paragraph is descriptive
+context, not a binding rule — feature-level facts like exact scope and flow
+belong in specs (`/speckit-specify`), not here.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Legal-Metaphor Domain Consistency
+Core domain concepts MUST be modeled and named after courtroom/legal terminology
+(Trial, Verdict, Judge, Statement, etc.), not generic chat terminology. Before
+inventing a new domain term, it MUST first be checked against this metaphor for
+a fitting name.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Rationale: the courtroom framing was chosen deliberately so that entity naming
+stays unambiguous and consistent as the domain grows.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Learning-Value-Driven Technical Choices
+Where multiple technical approaches would satisfy a feature's requirements, the
+approach with the highest backend-engineering learning value MUST be preferred
+over the simplest or most familiar one, as long as it remains feasible to build
+and operate solo.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
-
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
-
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
-
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: Confucius exists primarily as a backend-skills project. Shipping the
+"easy" solution when a more instructive one is viable defeats the project's
+purpose.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes any conflicting ad-hoc practice. Amendments require
+the change to be proposed, the rationale recorded, and the version bumped
+according to semantic versioning:
+- MAJOR: backward-incompatible principle removal or redefinition.
+- MINOR: a new principle or materially expanded guidance is added.
+- PATCH: wording clarifications or non-semantic refinements.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+New specs and plans SHOULD be checked against these principles before
+`/speckit-implement` runs; a deliberate exception MUST be noted in the relevant
+spec rather than silently ignored.
+
+**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
