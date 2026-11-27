@@ -28,6 +28,37 @@ Rationale: Confucius exists primarily as a backend-skills project. Shipping the
 "easy" solution when a more instructive one is viable defeats the project's
 purpose.
 
+## Workflow Transparency
+
+After executing each Spec Kit workflow command (`/speckit-constitution`,
+`/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`,
+`/speckit-analyze`, `/speckit-implement`), the agent MUST explain to the user,
+in plain language, what concrete actions it took during that step — which
+files were created or modified, and why — not just a one-line status update.
+This requirement takes priority over any individual command's own, looser
+completion-report wording (for example, `/speckit-implement`'s built-in
+instruction only asks for a generic "summary of completed work").
+
+## Git Workflow
+
+This project uses **GitHub Flow**: `main` is always deployable; every feature
+is developed on its own branch (matching the spec's feature directory name,
+e.g. `001-trial-lifecycle`) and merged back via pull request.
+
+### Commit Convention
+Commits MUST follow Conventional Commits:
+`<type>(<scope>): <subject>`
+- `type`: one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`,
+  `ci`, `perf`, `style`
+- `scope` (optional): the affected area, e.g. `trial-lifecycle`, `constitution`
+- `subject`: imperative mood, no trailing period, under ~72 characters
+
+### Commit Reminders
+At the end of each Spec Kit workflow step (or any other unit of work), if
+there are uncommitted changes, the agent MUST remind the user to commit
+before moving on, and MUST suggest a ready-to-use commit message following
+the convention above based on what actually changed.
+
 ## Governance
 
 This constitution supersedes any conflicting ad-hoc practice. Amendments require
@@ -41,4 +72,4 @@ New specs and plans SHOULD be checked against these principles before
 `/speckit-implement` runs; a deliberate exception MUST be noted in the relevant
 spec rather than silently ignored.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.2.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
