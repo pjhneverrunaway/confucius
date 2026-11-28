@@ -36,3 +36,6 @@ out/
 ### VS Code ###
 .vscode/
 .claude/settings.local.json
+
+### macOS ###
+.DS_Store
