@@ -12,7 +12,7 @@ outbox requirement exists at this feature's scope, so no constraint beyond
 
 **Alternatives considered**: N/A at this scope — storage engine choice
 becomes a live question again if/when the later CDC-based messaging feature
-lands (see §4).
+lands (see §7).
 
 ## 2. Real-time delivery to clients
 
@@ -37,7 +37,75 @@ or HTTP client is implemented in this feature.
 cost controls, and provider are explicitly deferred to a later feature —
 this plan only needs the seam.
 
-## 4. Scope boundaries confirmed out of this feature
+## 5. Database schema migrations
+
+**Decision**: Liquibase, but **never as an application or test dependency**
+— it only ever runs as the official `liquibase/liquibase` Docker image/CLI,
+invoked the same way in every context: local dev, CI/CD, and automated
+tests. Changelogs are SQL-formatted (plain `.sql` files with Liquibase's
+`--changeset` marker comments), under `src/main/resources/db/changelog/`,
+with a master changelog (`db.changelog-master.yaml`) that `include`s one
+file per spec-kit feature (e.g. `db/changelog/001-trial-lifecycle/001-
+create-trial-tables.sql`). Hibernate's own schema generation is disabled
+(`spring.jpa.hibernate.ddl-auto=validate`) — Liquibase is the only thing
+that creates/alters tables; Hibernate only validates its entity mappings
+against what Liquibase already built.
+
+- **Local dev / CI/CD**: migrations are applied as an explicit step (`docker
+  run liquibase/liquibase ... update`) before the app starts or is deployed
+  — never automatically by the running app.
+- **Tests**: Testcontainers starts a Postgres container, then a second
+  `liquibase/liquibase` container on the same Testcontainers network,
+  pointed at the Postgres container's network alias, running the identical
+  `update` command and changelog mount used everywhere else; the test suite
+  only runs after that container exits successfully.
+
+**Rationale**: The project already requires Docker for Postgres (and later
+Kafka) in every environment, including tests via Testcontainers — so there's
+no actual convenience gained from also wiring Spring Boot's own Liquibase
+auto-run (`SpringLiquibase` bean / `spring.liquibase.*` properties). Having
+two possible places migrations could run (the app's own boot sequence, or
+an external step) is a source of confusion, not safety. Running the exact
+same Docker image/command in tests as in real deployments also means tests
+genuinely verify the migration mechanism itself, not a Java-library
+approximation of it (an earlier option considered — a test-scoped
+`liquibase-core` dependency calling the Liquibase Java API directly — was
+rejected for exactly this reason: it would exercise a different code path
+than what actually runs in production).
+
+**Alternatives considered**: Spring Boot's built-in Liquibase
+auto-integration (rejected — redundant given Docker is already mandatory
+everywhere, and splits "where migrations run" across two mechanisms);
+test-scoped `liquibase-core` Java dependency invoked directly in test setup
+(rejected — doesn't test the same mechanism used in CI/CD); Flyway
+(not evaluated — user specified Liquibase).
+
+## 6. Package structure
+
+**Decision**: Package-by-domain for business logic (`trial/`, `member/`,
+`statement/`, `systemmessage/`, `chat/`, `verdict/`) stays as-is, with one
+additional top-level package, `platform/`, reserved purely for
+infrastructure that isn't itself a business concept (`platform/websocket/`
+now; `platform/kafka/`, `platform/redis/` added by later features without
+touching any business package).
+
+**Rationale**: Hexagonal/ports-and-adapters architecture exists specifically
+to let infrastructure be swapped without touching domain code — the user
+has no plan to swap any dependency, so that indirection has no payoff here.
+The actual problem flagged was simpler: without a dedicated home,
+infrastructure code (WebSocket config today; Kafka consumers, Redis session
+config later) tends to get dumped into whichever business package happens
+to touch it first, slowly turning "clean" domain packages into
+infrastructure-wiring dumping grounds. A single `platform/` package fixes
+that without introducing any interface-based abstraction — it's a
+business/infrastructure split, not a ports/adapters one.
+
+**Alternatives considered**: Full hexagonal architecture (rejected — no
+swapping need, pure overhead); no structural change at all (rejected — the
+user correctly identified this wouldn't scale cleanly once Kafka/Redis are
+added by later features).
+
+## 7. Scope boundaries confirmed out of this feature
 
 The following were extensively discussed but deliberately deferred to
 their own, later spec-kit features, so this feature's plan stays focused on
