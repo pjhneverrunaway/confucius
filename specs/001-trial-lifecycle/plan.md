@@ -20,7 +20,7 @@ cross-member messaging infrastructure (Transactional Outbox + Debezium/
 Kafka Connect CDC) and multi-instance routing (Kafka Streams + Interactive
 Query, per `wiki/Chat Routing System Design.md`) were extensively discussed
 but deliberately deferred to their own, later spec-kit features — see
-`research.md` §4 — so this plan stays scoped to the business flow spec.md
+`research.md` §7 — so this plan stays scoped to the business flow spec.md
 actually describes.
 
 ## Technical Context
@@ -33,8 +33,16 @@ JDBC driver
 
 **Storage**: PostgreSQL (self-hosted via Docker for local dev)
 
+**Database Migrations**: Liquibase, run only via the official
+`liquibase/liquibase` Docker image/CLI — never as an app or test dependency,
+never auto-run by Spring Boot. SQL-formatted changelogs under
+`src/main/resources/db/changelog/`. Hibernate's `ddl-auto` is set to
+`validate` (Liquibase is the sole schema owner). See research.md §5.
+
 **Testing**: JUnit 5 (`spring-boot-starter-test`, already present) for unit
-tests; Testcontainers (Postgres) for integration tests
+tests; Testcontainers (Postgres + a sibling Liquibase container on the same
+network, applying the same changelog/command used everywhere else) for
+integration tests
 
 **Target Platform**: Linux server, single instance, containerized
 
@@ -47,7 +55,7 @@ feature's scale (a handful of concurrent two-member trials)
 **Constraints**: Exactly-two-members invariant enforced at all times;
 trial lifecycle state only moves forward per spec.md's edge cases (no
 backward transitions); single instance only — no cross-instance routing in
-this feature (see research.md §4)
+this feature (see research.md §7)
 
 **Scale/Scope**: Small — individual trials are always exactly 2 members;
 not optimized for horizontal scale in this feature
@@ -66,10 +74,14 @@ not optimized for horizontal scale in this feature
   spec.md's business flow, and there's no competing approach to pick
   between yet. The higher-learning-value infrastructure this project is
   also pursuing (CDC, Kafka Streams multi-instance routing) is not skipped,
-  only sequenced into dedicated later features (research.md §4), once this
+  only sequenced into dedicated later features (research.md §7), once this
   feature's domain logic is proven. Re-checked post-design: no change.
 
-No violations — Complexity Tracking table is not needed.
+No violations — Complexity Tracking table is not needed. Note: the
+`platform/` package split (research.md §6) and Docker-only Liquibase
+(research.md §5) are both explicitly *not* hexagonal/ports-and-adapters —
+no swapping capability is introduced, consistent with the user having no
+plan to swap any infrastructure dependency.
 
 ## Project Structure
 
@@ -114,19 +126,29 @@ src/main/java/com/pjh/confucius/
 │   └── VerdictService.java
 ├── chat/
 │   ├── ChatMessage.java           # entity, distinct from statements
-│   ├── WebSocketConfig.java       # STOMP endpoint + broker config
 │   └── ChatController.java        # @MessageMapping handlers
-└── config/
-    └── (JPA / Jackson / general config as needed)
+└── platform/                      # infrastructure only — never business logic
+    └── websocket/
+        └── WebSocketConfig.java   # STOMP endpoint + broker config
+        # later features add platform/kafka/, platform/redis/ here —
+        # business packages above stay untouched (research.md §6)
+
+src/main/resources/
+└── db/changelog/
+    ├── db.changelog-master.yaml   # includes per-feature changelogs below
+    └── 001-trial-lifecycle/
+        └── 001-create-trial-tables.sql   # Liquibase formatted-SQL changeset(s)
 
 src/test/java/com/pjh/confucius/
-└── (mirrors the above, plus integration tests using Testcontainers)
+└── (mirrors src/main, plus integration tests using Testcontainers —
+    Postgres + a sibling Liquibase container, see research.md §5)
 ```
 
 **Structure Decision**: Single Spring Boot/Gradle project, package-by-domain
-under `com.pjh.confucius`, matching the existing repo skeleton
-(`ConfuciusApplication.java`). No separate frontend/backend split — this
-feature is backend-only (API + WebSocket); no client UI is in scope here.
+under `com.pjh.confucius`, with one additional `platform/` package for
+infrastructure (not a hexagonal/ports split — see Constitution Check note
+above). No separate frontend/backend split — this feature is backend-only
+(API + WebSocket); no client UI is in scope here.
 
 ## Complexity Tracking
 
