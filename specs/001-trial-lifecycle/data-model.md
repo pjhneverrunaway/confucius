@@ -70,7 +70,7 @@ A member's structured account of the situation — distinct from chat.
 | --- | --- | --- |
 | id | UUID | PK |
 | trialId | UUID | FK → Trial |
-| memberId | UUID | FK → Member |
+| memberId | UUID | FK → TrialMember |
 | content | text | |
 | submittedAt | timestamp | |
 
@@ -102,7 +102,7 @@ Ordinary free-argument chat, only possible after `REVEALED`.
 | id | UUID | PK |
 | trialId | UUID | FK → Trial |
 | seq | BIGINT | per-`trialId` monotonic, DB-assigned at insert; unique on `(trialId, seq)` — same ordering rationale as `SystemMessage.seq` |
-| memberId | UUID | FK → Member |
+| memberId | UUID | FK → TrialMember |
 | content | text | |
 | sentAt | timestamp | |
 
@@ -114,7 +114,7 @@ A pending mutual-consent poll for producing a verdict.
 | --- | --- | --- |
 | id | UUID | PK |
 | trialId | UUID | FK → Trial |
-| requestedByMemberId | UUID | FK → Member |
+| requestedByMemberId | UUID | FK → TrialMember |
 | consentStatus | enum (`PENDING`, `CONSENTED`, `DECLINED`) | |
 | requestedAt | timestamp | |
 | respondedAt | timestamp, nullable | |

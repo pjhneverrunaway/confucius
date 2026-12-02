@@ -10,7 +10,7 @@ Create a trial.
 - Request: `{ "issueTitle": string, "nickname": string }`
 - Response `201`: `{ "trialId": uuid, "inviteLink": string }`
 - Creates the `Trial` (status `WAITING_FOR_SECOND_MEMBER`) and the creator's
-  `Member` row, and emits a `MEMBER_JOINED` `SystemMessage`.
+  `TrialMember` row, and emits a `MEMBER_JOINED` `SystemMessage`.
 
 ### `POST /api/trials/{trialId}/join`
 Join via invite link.
@@ -74,4 +74,4 @@ Fetch current state (for initial load or reconnect-hydration).
   is not yet `REVEALED`.
 
 All of the above are served by one running instance for this feature — no
-cross-instance routing (see plan.md's Technical Context / research.md §4).
+cross-instance routing (see plan.md's Technical Context / research.md §7).

@@ -1,7 +1,7 @@
 # Quickstart: Trial Lifecycle
 
 Validation guide for the end-to-end flow. Single instance, no Kafka/CDC —
-see `research.md` §4 for what's intentionally not here yet.
+see `research.md` §7 for what's intentionally not here yet.
 
 ## Prerequisites
 
@@ -66,4 +66,4 @@ docker run -d --name confucius-postgres \
 ## What this quickstart deliberately does not cover
 
 Outbox/CDC delivery guarantees, multi-instance routing, and a real AI
-judge call — all deferred to later features per `research.md` §4.
+judge call — all deferred to later features per `research.md` §7.
