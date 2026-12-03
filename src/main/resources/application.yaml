@@ -1,3 +1,10 @@
 spring:
   application:
     name: confucius
+  datasource:
+    url: jdbc:postgresql://localhost:5432/confucius
+    username: confucius
+    password: confucius
+  jpa:
+    hibernate:
+      ddl-auto: validate

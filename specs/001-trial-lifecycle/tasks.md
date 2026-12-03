@@ -26,10 +26,10 @@ description: "Task list for Trial Lifecycle implementation"
 
 **Purpose**: Project skeleton and dependencies — no entities yet.
 
-- [ ] T001 Create the package skeleton under `src/main/java/com/pjh/confucius/`:
+- [X] T001 Create the package skeleton under `src/main/java/com/pjh/confucius/`:
   `trial/`, `member/`, `statement/`, `systemmessage/`, `chat/`, `verdict/`,
   `platform/websocket/` (plan.md Project Structure)
-- [ ] T002 Add dependencies to `build.gradle`: `spring-boot-starter-web`,
+- [X] T002 Add dependencies to `build.gradle`: `spring-boot-starter-web`,
   `spring-boot-starter-websocket`, `spring-boot-starter-data-jpa`, PostgreSQL
   JDBC driver — **no Liquibase dependency** (plan.md Technical Context;
   research.md §5)
@@ -42,36 +42,36 @@ description: "Task list for Trial Lifecycle implementation"
 
 **Purpose**: Core infrastructure every user story needs. No story work starts before this is done.
 
-- [ ] T003 Create the Liquibase master changelog skeleton at
+- [X] T003 Create the Liquibase master changelog skeleton at
   `src/main/resources/db/changelog/db.changelog-master.yaml`, ready to
   `include` per-feature changeset files (plan.md Project Structure;
   research.md §5 — Liquibase is only ever run via the `liquibase/liquibase`
   Docker image, never as an app dependency)
-- [ ] T004 [P] In `src/main/resources/application.yaml`, set
+- [X] T004 [P] In `src/main/resources/application.yaml`, set
   `spring.jpa.hibernate.ddl-auto=validate` and configure the PostgreSQL
   datasource (research.md §5 — Liquibase is the sole schema owner;
   Hibernate only validates)
-- [ ] T005 Create `Trial` entity in `src/main/java/com/pjh/confucius/trial/Trial.java`
+- [X] T005 Create `Trial` entity in `src/main/java/com/pjh/confucius/trial/Trial.java`
   with `issueTitle`, `inviteToken`, and `createdAt`, citing data-model.md
   `Trial.status` (enum `WAITING_FOR_SECOND_MEMBER`, `WAITING_FOR_READY`,
   `STATEMENTS_PENDING`, `REVEALED`, `JUDGED` — forward-only, no `CANCELLED`
   value per data-model.md's Cancel note) and `Trial.inviteToken` (unique)
-- [ ] T006 [P] Create `TrialMember` entity in
+- [X] T006 [P] Create `TrialMember` entity in
   `src/main/java/com/pjh/confucius/member/TrialMember.java`, citing
   data-model.md `TrialMember.role` (enum `CREATOR`, `INVITEE`) and
   `TrialMember.readyAt` (nullable until readiness confirmed)
-- [ ] T007 Write the Liquibase changeset for the `trial` and `trial_member`
+- [X] T007 Write the Liquibase changeset for the `trial` and `trial_member`
   tables in `src/main/resources/db/changelog/001-trial-lifecycle/001-foundational-trial-tables.sql`
   (unique constraint on `trial.invite_token`; the "at most 2 `TrialMember`
   rows per `trialId`" rule from data-model.md's `TrialMember` constraint is
   enforced at the service layer, not the DB), and add its `include` to
   `db.changelog-master.yaml` (depends on: T003, T005, T006)
-- [ ] T008 Create `TrialRepository` in
+- [X] T008 Create `TrialRepository` in
   `src/main/java/com/pjh/confucius/trial/TrialRepository.java` (depends on: T005)
-- [ ] T009 [P] Create `TrialMemberRepository` in
+- [X] T009 [P] Create `TrialMemberRepository` in
   `src/main/java/com/pjh/confucius/member/TrialMemberRepository.java`
   (depends on: T006)
-- [ ] T010 Configure the STOMP WebSocket endpoint and message broker in
+- [X] T010 Configure the STOMP WebSocket endpoint and message broker in
   `src/main/java/com/pjh/confucius/platform/websocket/WebSocketConfig.java`
   per contracts/api.md (`/ws` connect endpoint, `/topic` broker prefix for
   `/topic/trials/{trialId}` subscriptions, `/app` application-destination
@@ -95,26 +95,26 @@ join system-messages recorded (spec.md US1).
 
 ### Implementation for User Story 1
 
-- [ ] T011 [P] [US1] Create `SystemMessage` entity in
+- [X] T011 [P] [US1] Create `SystemMessage` entity in
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessage.java`, citing
   data-model.md `SystemMessage.seq` (per-`trialId` monotonic, DB-assigned,
   unique on `(trialId, seq)` — ordering must not rely on `id` or
   `createdAt`) and `SystemMessage.type` (enum `MEMBER_JOINED`,
   `MEMBER_READY`, `TRIAL_STARTED`, `VERDICT_REQUESTED`,
   `VERDICT_CONSENT_PENDING`, `VERDICT_PRODUCED`)
-- [ ] T012 [US1] Write the Liquibase changeset for the `system_message`
+- [X] T012 [US1] Write the Liquibase changeset for the `system_message`
   table in `src/main/resources/db/changelog/001-trial-lifecycle/002-us1-system-message-table.sql`,
   including a unique index on `(trial_id, seq)` per data-model.md
   `SystemMessage.seq`, and add its `include` to `db.changelog-master.yaml`
   (depends on: T007, T011)
-- [ ] T013 [US1] Create `SystemMessageRepository` in
+- [X] T013 [US1] Create `SystemMessageRepository` in
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageRepository.java`
   (depends on: T011)
-- [ ] T014 [US1] Create `SystemMessageService` in
+- [X] T014 [US1] Create `SystemMessageService` in
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageService.java`:
   assigns the next `seq` per `trialId`, persists the message, and pushes it
   to `/topic/trials/{trialId}` (depends on: T013, T010)
-- [ ] T015 [US1] Implement `TrialService` create/join/cancel in
+- [X] T015 [US1] Implement `TrialService` create/join/cancel in
   `src/main/java/com/pjh/confucius/trial/TrialService.java`:
   `create()` persists the `Trial` (`status = WAITING_FOR_SECOND_MEMBER`) and
   the creator's `TrialMember` (`role = CREATOR`), emits `MEMBER_JOINED`;
@@ -125,7 +125,7 @@ join system-messages recorded (spec.md US1).
   `Trial` row (cascading to its `TrialMember` and `SystemMessage` rows) only
   while `status = WAITING_FOR_SECOND_MEMBER`, per data-model.md's Trial
   Cancel note (depends on: T008, T009, T014)
-- [ ] T016 [US1] Implement `TrialController` in
+- [X] T016 [US1] Implement `TrialController` in
   `src/main/java/com/pjh/confucius/trial/TrialController.java` with
   `POST /api/trials`, `POST /api/trials/{trialId}/join`,
   `POST /api/trials/{trialId}/cancel`, and `GET /api/trials/{trialId}`
@@ -149,36 +149,36 @@ exist (spec.md US2).
 
 ### Implementation for User Story 2
 
-- [ ] T017 [P] [US2] Create `Statement` entity in
+- [X] T017 [P] [US2] Create `Statement` entity in
   `src/main/java/com/pjh/confucius/statement/Statement.java`, citing
   data-model.md's `Statement` constraint (exactly one `Statement` per
   `(trialId, memberId)`)
-- [ ] T018 [US2] Write the Liquibase changeset for the `statement` table in
+- [X] T018 [US2] Write the Liquibase changeset for the `statement` table in
   `src/main/resources/db/changelog/001-trial-lifecycle/003-us2-statement-table.sql`,
   with a unique constraint on `(trial_id, member_id)` per data-model.md's
   `Statement` constraint, and add its `include` to
   `db.changelog-master.yaml` (depends on: T012, T017)
-- [ ] T019 [US2] Create `StatementRepository` in
+- [X] T019 [US2] Create `StatementRepository` in
   `src/main/java/com/pjh/confucius/statement/StatementRepository.java`
   (depends on: T017)
-- [ ] T020 [US2] Implement `StatementService.submit()` in
+- [X] T020 [US2] Implement `StatementService.submit()` in
   `src/main/java/com/pjh/confucius/statement/StatementService.java`:
   rejects (409) a second submission from the same member per
   data-model.md's `Statement` constraint; no read path returns either
   statement's content until both rows exist for the `trialId`
   (depends on: T019)
-- [ ] T021 [US2] Implement `TrialService.ready()` in
+- [X] T021 [US2] Implement `TrialService.ready()` in
   `src/main/java/com/pjh/confucius/trial/TrialService.java`: records
   `TrialMember.readyAt` (data-model.md, nullable until confirmed), emits
   `MEMBER_READY`; once both members are ready, moves `Trial.status` to
   `STATEMENTS_PENDING` and emits `TRIAL_STARTED`
   (depends on: T015, T014)
-- [ ] T022 [US2] Wire the `STATEMENTS_PENDING` → `REVEALED` transition
+- [X] T022 [US2] Wire the `STATEMENTS_PENDING` → `REVEALED` transition
   (data-model.md Trial State Machine) into `StatementService.submit()`:
   once both `Statement` rows exist for a `trialId`, move `Trial.status` to
   `REVEALED` and push both statements to `/topic/trials/{trialId}`
   (depends on: T020, T021, T010)
-- [ ] T023 [US2] Implement `TrialController`'s `ready` and `statements`
+- [X] T023 [US2] Implement `TrialController`'s `ready` and `statements`
   endpoints, and extend `GET /api/trials/{trialId}` to include both
   statements only when `Trial.status = REVEALED`, per contracts/api.md
   (depends on: T022, T016)

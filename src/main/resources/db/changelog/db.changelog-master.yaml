@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-trial-lifecycle/001-foundational-trial-tables.sql
+      relativeToChangelogFile: false
+  - include:
+      file: db/changelog/001-trial-lifecycle/002-us1-system-message-table.sql
+      relativeToChangelogFile: false
+  - include:
+      file: db/changelog/001-trial-lifecycle/003-us2-statement-table.sql
+      relativeToChangelogFile: false
