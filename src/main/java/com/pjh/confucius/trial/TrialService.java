@@ -28,26 +28,35 @@ public class TrialService {
     }
 
     @Transactional
-    public Trial create(String issueTitle, String creatorNickname) {
+    public Trial create(String issueTitle, UUID memberId, String creatorNickname) {
+        rejectIfAlreadyOngoing(memberId);
         Trial trial = trialRepository.save(Trial.create(issueTitle, UUID.randomUUID().toString()));
-        TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial.getId(), creatorNickname));
+        TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial.getId(), memberId, creatorNickname));
         systemMessageService.append(trial.getId(), SystemMessage.Type.MEMBER_JOINED,
-                Map.of("memberId", creator.getId(), "role", creator.getRole()));
+                Map.of("memberId", creator.getMemberId(), "role", creator.getRole()));
         return trial;
     }
 
     @Transactional
-    public TrialMember join(UUID trialId, String inviteeNickname) {
+    public TrialMember join(UUID trialId, UUID memberId, String inviteeNickname) {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
+        rejectIfAlreadyOngoing(memberId);
         List<TrialMember> members = trialMemberRepository.findByTrialId(trialId);
         if (members.size() >= 2) {
             throw new TrialConflictException("Trial already has two members");
         }
-        TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trialId, inviteeNickname));
+        TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trialId, memberId, inviteeNickname));
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
         systemMessageService.append(trialId, SystemMessage.Type.MEMBER_JOINED,
-                Map.of("memberId", invitee.getId(), "role", invitee.getRole()));
+                Map.of("memberId", invitee.getMemberId(), "role", invitee.getRole()));
         return invitee;
+    }
+
+    /** FR-019: a memberId may have at most one ongoing (not yet judged) trial at a time. */
+    private void rejectIfAlreadyOngoing(UUID memberId) {
+        if (trialRepository.countOngoingForMember(memberId, Trial.Status.JUDGED) > 0) {
+            throw new TrialConflictException("Member already has an ongoing trial");
+        }
     }
 
     /**
@@ -59,7 +68,7 @@ public class TrialService {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
         List<TrialMember> members = trialMemberRepository.findByTrialId(trialId);
         TrialMember member = members.stream()
-                .filter(m -> m.getId().equals(memberId))
+                .filter(m -> m.getMemberId().equals(memberId))
                 .findFirst()
                 .orElseThrow(TrialNotFoundException::new);
         member.setReadyAt(Instant.now());

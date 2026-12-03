@@ -39,16 +39,13 @@ public class TrialController {
         this.statementRepository = statementRepository;
     }
 
-    public record CreateTrialRequest(String issueTitle, String nickname) {
+    public record CreateTrialRequest(String issueTitle, String nickname, UUID memberId) {
     }
 
     public record CreateTrialResponse(UUID trialId, String inviteLink) {
     }
 
-    public record JoinTrialRequest(String nickname) {
-    }
-
-    public record JoinTrialResponse(UUID memberId) {
+    public record JoinTrialRequest(String nickname, UUID memberId) {
     }
 
     public record MemberView(UUID memberId, String nickname, TrialMember.Role role) {
@@ -73,16 +70,16 @@ public class TrialController {
 
     @PostMapping
     public ResponseEntity<CreateTrialResponse> create(@RequestBody CreateTrialRequest request) {
-        Trial trial = trialService.create(request.issueTitle(), request.nickname());
+        Trial trial = trialService.create(request.issueTitle(), request.memberId(), request.nickname());
         String inviteLink = "/trials/" + trial.getId() + "/join?token=" + trial.getInviteToken();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CreateTrialResponse(trial.getId(), inviteLink));
     }
 
     @PostMapping("/{trialId}/join")
-    public ResponseEntity<JoinTrialResponse> join(@PathVariable UUID trialId, @RequestBody JoinTrialRequest request) {
-        TrialMember member = trialService.join(trialId, request.nickname());
-        return ResponseEntity.ok(new JoinTrialResponse(member.getId()));
+    public ResponseEntity<Void> join(@PathVariable UUID trialId, @RequestBody JoinTrialRequest request) {
+        trialService.join(trialId, request.memberId(), request.nickname());
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{trialId}/cancel")
@@ -108,7 +105,7 @@ public class TrialController {
     public ResponseEntity<TrialStateResponse> get(@PathVariable UUID trialId) {
         Trial trial = trialService.findOrThrow(trialId);
         List<MemberView> members = trialMemberRepository.findByTrialId(trialId).stream()
-                .map(member -> new MemberView(member.getId(), member.getNickname(), member.getRole()))
+                .map(member -> new MemberView(member.getMemberId(), member.getNickname(), member.getRole()))
                 .toList();
         List<StatementView> statements = trial.getStatus() == Trial.Status.REVEALED
                 ? statementRepository.findByTrialId(trialId).stream()

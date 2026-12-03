@@ -187,6 +187,9 @@ members, and that both members can exchange ordinary chat messages afterward.
 - **FR-018**: System MUST surface AI judge call failures or timeouts to both
   members as an error, and allow either member to manually retry the verdict
   request (no automatic retry).
+- **FR-019**: System MUST reject a create or join attempt from a member who
+  already has an ongoing (not yet judged) trial — a member may be in at most
+  one ongoing trial at a time.
 
 ### Key Entities
 
@@ -225,9 +228,16 @@ members, and that both members can exchange ordinary chat messages afterward.
   strategy, cost controls, and justification-detail requirements are left to a
   later feature/plan, not fixed here (per earlier discussion, these are
   deliberately deferred implementation details).
-- Nicknames are scoped per trial, not platform-wide identities; account-level
-  sign-up/login/session management is a separate feature, out of scope for
-  this spec.
+- Nicknames are scoped per trial, not platform-wide identities. What's out
+  of scope for this spec is specifically the login/credential/session
+  mechanism (sign-up, password, session issuance) — not identity itself.
+  FR-019's one-ongoing-trial rule needs a `memberId` that correlates "the
+  same member" across trials, and this identifier is intentionally
+  forward-compatible: it's a client-generated UUID today (no auth behind
+  it), chosen so that when the future Account & Session feature arrives,
+  the same value can become that Account's id directly — no migration or
+  backfill mapping required to link existing `TrialMember` rows to real
+  accounts.
 - Leaving a trial mid-way, and the trial/chat list on login, are also separate
   features (per wiki's "Trial Management" section) and out of scope here.
 - Invite links do not expire for this version — no time-based expiry was

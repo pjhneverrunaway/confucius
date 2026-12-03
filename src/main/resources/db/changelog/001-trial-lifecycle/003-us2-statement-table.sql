@@ -9,6 +9,6 @@ CREATE TABLE statement (
     submitted_at TIMESTAMP NOT NULL,
     CONSTRAINT uk_statement_trial_member UNIQUE (trial_id, member_id),
     CONSTRAINT fk_statement_trial FOREIGN KEY (trial_id) REFERENCES trial (id) ON DELETE CASCADE,
-    CONSTRAINT fk_statement_member FOREIGN KEY (member_id) REFERENCES trial_member (id) ON DELETE CASCADE
+    CONSTRAINT fk_statement_member FOREIGN KEY (trial_id, member_id) REFERENCES trial_member (trial_id, member_id) ON DELETE CASCADE
 );
 --rollback DROP TABLE statement;

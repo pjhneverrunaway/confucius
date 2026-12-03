@@ -5,18 +5,28 @@ state, WebSocket/STOMP for real-time push. No client UI in scope.
 
 ## REST
 
+`memberId` in every request below is a client-generated UUID with no
+login/credentials behind it yet — but it's the same identifier space the
+future Account entity will use as its id (see spec.md's Assumptions and
+FR-019). The client generates it once and resends the same value on every
+subsequent call for that member, including the very first `create`/`join`
+call.
+
 ### `POST /api/trials`
 Create a trial.
-- Request: `{ "issueTitle": string, "nickname": string }`
+- Request: `{ "issueTitle": string, "nickname": string, "memberId": uuid }`
 - Response `201`: `{ "trialId": uuid, "inviteLink": string }`
+- Response `409`: `memberId` already has an ongoing (not yet judged) trial
+  (FR-019)
 - Creates the `Trial` (status `WAITING_FOR_SECOND_MEMBER`) and the creator's
   `TrialMember` row, and emits a `MEMBER_JOINED` `SystemMessage`.
 
 ### `POST /api/trials/{trialId}/join`
 Join via invite link.
-- Request: `{ "nickname": string }`
-- Response `200`: `{ "memberId": uuid }`
-- Response `409`: trial already has 2 members
+- Request: `{ "nickname": string, "memberId": uuid }`
+- Response `200`: empty body — the caller already knows its own `memberId`
+- Response `409`: trial already has 2 members, or `memberId` already has an
+  ongoing trial (FR-019)
 - Response `404`: no such trial — either the id/token never existed, or the
   trial was cancelled (hard-deleted) before this join; both look identical
 - On success: trial moves to `WAITING_FOR_READY`; emits `MEMBER_JOINED`.
