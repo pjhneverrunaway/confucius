@@ -27,15 +27,15 @@ description: "Task list for Trial Message Store implementation"
 
 **Purpose**: Dependencies and package skeleton — no topology yet.
 
-- [ ] T001 Add `org.apache.kafka:kafka-streams` and `org.springframework.kafka:spring-kafka`
+- [X] T001 Add `org.apache.kafka:kafka-streams` and `org.springframework.kafka:spring-kafka`
   to `build.gradle`; add `org.springframework.kafka:spring-kafka-test` and
   `org.apache.kafka:kafka-streams-test-utils` (for `TopologyTestDriver`) as
   test dependencies (plan.md Technical Context)
-- [ ] T002 Add `spring.kafka.bootstrap-servers` and the Streams
+- [X] T002 Add `spring.kafka.bootstrap-servers` and the Streams
   `application.id` to `src/main/resources/application.yaml` (plan.md
   Technical Context; spec.md Clarifications — Kafka via Docker is a
   required local dependency, no embedded substitute)
-- [ ] T003 [P] Create the package skeleton under
+- [X] T003 [P] Create the package skeleton under
   `src/main/java/com/pjh/confucius/`: `message/`, `platform/kafka/`
   (plan.md Project Structure)
 
@@ -47,45 +47,45 @@ description: "Task list for Trial Message Store implementation"
 
 **Purpose**: The key/value types, config, and topology skeleton every user story needs. No story work starts before this is done.
 
-- [ ] T004 [P] Create `TranscriptKey` in
+- [X] T004 [P] Create `TranscriptKey` in
   `src/main/java/com/pjh/confucius/message/TranscriptKey.java`: fixed-width
   binary composite key, citing data-model.md `TranscriptKey.trialId`
   (first 16 bytes, raw UUID) and `TranscriptKey.seq` (next 8 bytes,
   big-endian `long` — research.md §2's ordering rationale)
-- [ ] T005 [P] Create the sealed `TranscriptEntry` interface and its two
+- [X] T005 [P] Create the sealed `TranscriptEntry` interface and its two
   records, `SystemMessageEntry` and `ChatMessageEntry`, in
   `src/main/java/com/pjh/confucius/message/` (`TranscriptEntry.java`,
   `SystemMessageEntry.java`, `ChatMessageEntry.java`), citing data-model.md
   `TranscriptEntry` (`sealed ... permits SystemMessageEntry, ChatMessageEntry`),
   `SystemMessageEntry.type`/`.payload` (same shape as 001-trial-lifecycle's
   `SystemMessage.type`/`.payload`), and `ChatMessageEntry.memberId`/`.content`
-- [ ] T006 [P] Create `NonceKey` in
+- [X] T006 [P] Create `NonceKey` in
   `src/main/java/com/pjh/confucius/message/NonceKey.java`, citing
   data-model.md `NonceKey.memberId` ("scopes the nonce to one member —
   two different members in the same trial may independently reuse the
   same nonce value without collision") and the nonceStore value
   constraint (at most one `seq` per `NonceKey`, assigned exactly once)
-- [ ] T007 [P] Create `SystemMessageRequested` and `ChatMessageRequested`
+- [X] T007 [P] Create `SystemMessageRequested` and `ChatMessageRequested`
   input-topic record types in
   `src/main/java/com/pjh/confucius/message/` (one file each), citing
   data-model.md's "Input topic record" section — `ChatMessageRequested.nonce`
   ("client-generated, unique per send attempt from that member") and the
   note that `SystemMessageRequested` carries no nonce (server-generated,
   not subject to client resend — research.md §9)
-- [ ] T008 [P] Configure `KafkaStreamsConfig` in
+- [X] T008 [P] Configure `KafkaStreamsConfig` in
   `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java`:
   `application.id`, bootstrap servers, `StreamsBuilder`/`Topology`
   registration and lifecycle — infrastructure only, lives in `platform/`,
   never business logic (plan.md Project Structure, research.md §6 of
   001-trial-lifecycle)
-- [ ] T009 Create `SeqCache` in
+- [X] T009 Create `SeqCache` in
   `src/main/java/com/pjh/confucius/message/SeqCache.java`, citing
   data-model.md `SeqCache` ("not durable, not changelog-backed, never
   needs to be"): a plain `HashMap<UUID, Long>` (not `ConcurrentHashMap` —
   research.md §3) mapping `trialId -> currentMaxSeq`, populated lazily via
   a `seekForPrev`-style range query against `messageStore` using
   `TranscriptKey` on a miss (depends on: T004)
-- [ ] T010 Create `TranscriptTopology` in
+- [X] T010 Create `TranscriptTopology` in
   `src/main/java/com/pjh/confucius/message/TranscriptTopology.java`:
   registers `messageStore` (`TranscriptKey` → `TranscriptEntry`) and
   `nonceStore` (`NonceKey` → `seq`) as persistent, changelog-backed
@@ -112,27 +112,27 @@ US1).
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implement `TranscriptProcessor.process()`'s
+- [X] T011 [US1] Implement `TranscriptProcessor.process()`'s
   `SystemMessageRequested` path in
   `src/main/java/com/pjh/confucius/message/TranscriptProcessor.java`:
   assign the next seq via `SeqCache`, write a `SystemMessageEntry` to
   `messageStore` keyed by `TranscriptKey`, forward it downstream
   (data-model.md "Downstream forward record"; depends on: T009, T010)
-- [ ] T012 [US1] Extend `TranscriptProcessor` with the fresh-send path for
+- [X] T012 [US1] Extend `TranscriptProcessor` with the fresh-send path for
   `ChatMessageRequested` (no dedup check yet — that's US3): assign the
   next seq, write a `ChatMessageEntry` to `messageStore`, forward it
   (same file; depends on: T011)
-- [ ] T013 [US1] Wire `TranscriptProcessor` into `TranscriptTopology` via
+- [X] T013 [US1] Wire `TranscriptProcessor` into `TranscriptTopology` via
   `Topology.addProcessor()` + `.connectProcessorAndStateStores()` for both
   `messageStore` and `nonceStore`, in
   `src/main/java/com/pjh/confucius/message/TranscriptTopology.java`
   (depends on: T012)
-- [ ] T014 [P] [US1] Implement `TranscriptReader.readHistory(trialId)` in
+- [X] T014 [P] [US1] Implement `TranscriptReader.readHistory(trialId)` in
   `src/main/java/com/pjh/confucius/message/TranscriptReader.java`: an
   ordered, ascending-`seq` range scan over `messageStore` via
   `TranscriptKey` (contracts/message-store-api.md "Read"; FR-003 — no
   network round-trip to the relational datastore) (depends on: T004, T010)
-- [ ] T015 [US1] Testcontainers-Kafka integration test for US1's ordering
+- [X] T015 [US1] Testcontainers-Kafka integration test for US1's ordering
   and interleaving behavior (spec.md US1 Acceptance Scenarios 1–2) in
   `src/test/java/com/pjh/confucius/message/TranscriptTopologyIT.java`
   (depends on: T013, T014)
@@ -155,16 +155,16 @@ confirm a read attempted during restoration fails with a retryable error
 
 ### Implementation for User Story 2
 
-- [ ] T016 [P] [US2] Create `StoreRestoringException` (a dedicated,
+- [X] T016 [P] [US2] Create `StoreRestoringException` (a dedicated,
   retryable exception type) in
   `src/main/java/com/pjh/confucius/message/StoreRestoringException.java`
   (contracts/message-store-api.md "Read")
-- [ ] T017 [US2] Extend `TranscriptReader.readHistory()` to check the
+- [X] T017 [US2] Extend `TranscriptReader.readHistory()` to check the
   local `KafkaStreams` instance's state before querying `messageStore`;
   throw `StoreRestoringException` immediately if it is not `RUNNING`,
   rather than blocking or returning partial data (research.md §8; FR-004;
   spec.md US2 Acceptance Scenario 2) (depends on: T014, T016)
-- [ ] T018 [US2] Testcontainers-Kafka integration test: record history,
+- [X] T018 [US2] Testcontainers-Kafka integration test: record history,
   restart the Kafka Streams app, confirm `readHistory()` returns
   identical, correctly-ordered history afterward (SC-003), and confirm a
   read attempted mid-restoration throws `StoreRestoringException` in
@@ -188,7 +188,7 @@ US3).
 
 ### Implementation for User Story 3
 
-- [ ] T019 [US3] Implement the three-way nonce branch in
+- [X] T019 [US3] Implement the three-way nonce branch in
   `TranscriptProcessor`'s `ChatMessageRequested` handling in
   `src/main/java/com/pjh/confucius/message/TranscriptProcessor.java`:
   (1) nonce absent → fresh write (T012's path) plus a `nonceStore.put()`
@@ -198,13 +198,13 @@ US3).
   at that seq → repair by writing the `ChatMessageEntry` at that
   already-assigned seq, then forward (research.md §4; FR-007; FR-008;
   spec.md Edge Cases) (depends on: T012, T006)
-- [ ] T020 [US3] In the same file, ensure no exception from a
+- [X] T020 [US3] In the same file, ensure no exception from a
   `messageStore`/`nonceStore` write is caught and swallowed: any failure
   notification (e.g. telling the sender their send failed) happens in a
   `catch` block that re-throws the original exception afterward,
   preserving Kafka Streams' default `LogAndFailProcessingExceptionHandler`
   behavior (research.md §6; FR-008) (depends on: T019)
-- [ ] T021 [P] [US3] FR-008's required deterministic repair test using
+- [X] T021 [P] [US3] FR-008's required deterministic repair test using
   `TopologyTestDriver` (no broker needed): pre-seed `nonceStore` with a
   `NonceKey` → `seq` mapping and leave `messageStore` empty at that
   `TranscriptKey`, drive a resend through the topology, assert the repair
@@ -212,7 +212,7 @@ US3).
   afterward (FR-008; SC-004) in
   `src/test/java/com/pjh/confucius/message/TranscriptProcessorTest.java`
   (depends on: T019)
-- [ ] T022 [P] [US3] In the same test file, cover US3's Acceptance
+- [X] T022 [P] [US3] In the same test file, cover US3's Acceptance
   Scenarios 1–2 via `TopologyTestDriver`: a fresh chat-message-request
   assigns a seq and marks the nonce seen; a resend with an already-seen,
   already-stored nonce re-forwards the existing entry and writes nothing
@@ -224,7 +224,7 @@ US3).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T023 [P] Run the full quickstart.md validation (automated test
+- [X] T023 [P] Run the full quickstart.md validation (automated test
   suite, then the manual Kafka CLI walkthrough) end-to-end against a
   locally running instance with real Docker Kafka, confirming all
   documented scenarios behave as expected

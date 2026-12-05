@@ -15,11 +15,26 @@ for what's intentionally not here yet.
 
 ## Setup
 
+The broker ships with `auto.create.topics.enable=false` — matching this
+project's "no implicit infrastructure" posture (the same reason
+Postgres's schema is applied via an explicit Liquibase step, not
+auto-migration-on-boot). The two topics are declared explicitly as
+`NewTopic` beans in `platform/kafka/KafkaStreamsConfig`, which Spring's
+auto-configured `KafkaAdmin` creates on every app startup — no manual
+`kafka-topics.sh` step needed, and no dependency on the broker's
+auto-create behavior either way:
+
 ```bash
 docker compose up -d kafka
 
 ./gradlew bootRun
 ```
+
+(`KafkaStreams.start()` is deliberately deferred to
+`ApplicationReadyEvent` rather than called inline in its `@Bean` method —
+`KafkaAdmin` only creates topics once every singleton bean already
+exists, so starting `KafkaStreams` any earlier would race the topics
+into existence.)
 
 ## Primary validation: the test suite
 
