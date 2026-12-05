@@ -11,9 +11,13 @@ see `research.md` §7 for what's intentionally not here yet.
 ## Setup
 
 ```bash
-docker run -d --name confucius-postgres \
-  -e POSTGRES_DB=confucius -e POSTGRES_USER=confucius -e POSTGRES_PASSWORD=confucius \
-  -p 5432:5432 postgres:16
+docker compose up -d postgres
+
+# Applies all changesets — research.md §5: Liquibase is only ever run via
+# the official Docker image/CLI, never auto-run by Spring Boot. The
+# container fetches its own Postgres JDBC driver on startup, so no other
+# setup step is needed.
+docker compose run --rm liquibase
 
 ./gradlew bootRun
 ```

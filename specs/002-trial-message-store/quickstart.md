@@ -16,9 +16,7 @@ for what's intentionally not here yet.
 ## Setup
 
 ```bash
-docker run -d --name confucius-kafka \
-  -p 9092:9092 \
-  apache/kafka:latest
+docker compose up -d kafka
 
 ./gradlew bootRun
 ```
@@ -56,7 +54,7 @@ spec.md's acceptance scenarios directly):
 
 ```bash
 # Produce a system-message request (see contracts/message-store-api.md)
-docker exec -it confucius-kafka kafka-console-producer.sh \
+docker exec -it confucius-kafka-1 /opt/kafka/bin/kafka-console-producer.sh \
   --bootstrap-server localhost:9092 --topic transcript-entries-requested \
   --property "parse.key=true" --property "key.separator=:"
 <trialId>:{"trialId":"<trialId>","type":"MEMBER_JOINED","payload":{}}
@@ -67,7 +65,7 @@ docker exec -it confucius-kafka kafka-console-producer.sh \
 
 # Observe the forwarded, recorded events — expect exactly 2 entries,
 # not 3 (the resend did not produce a second chat message)
-docker exec -it confucius-kafka kafka-console-consumer.sh \
+docker exec -it confucius-kafka-1 /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 --topic transcript-entries-recorded \
   --from-beginning --property print.key=true
 ```
