@@ -291,6 +291,18 @@ distinct from statements (spec.md US4).
 - [ ] T035 [P] Run the full quickstart.md validation scenario end-to-end
   against a locally running instance, confirming all 7 steps behave as
   documented
+- [X] T036 Replace raw `UUID trialId` FK columns with proper JPA
+  `@ManyToOne` associations on `Statement` and `TrialMember`
+  (`TrialMember` via `@MapsId("trialId")` on its composite
+  `@EmbeddedId`, since `trial_id` is one physical column shared by both
+  the PK component and the FK) — `SystemMessage` deliberately excluded,
+  since its Postgres entity is slated for deletion once rewired onto
+  002's Kafka Streams store. **Completed on the
+  `002-trial-message-store` branch, not this one** — by this point 001's
+  remaining work (US3/US4) already depends on 002's Kafka Streams code,
+  so the two branches can no longer be developed independently; see
+  002's eventual PR description for the full explanation (depends on:
+  T005, T006, T011, T017)
 
 ---
 

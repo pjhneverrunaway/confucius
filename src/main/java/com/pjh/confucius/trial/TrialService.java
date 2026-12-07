@@ -31,7 +31,7 @@ public class TrialService {
     public Trial create(String issueTitle, UUID memberId, String creatorNickname) {
         rejectIfAlreadyOngoing(memberId);
         Trial trial = trialRepository.save(Trial.create(issueTitle, UUID.randomUUID().toString()));
-        TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial.getId(), memberId, creatorNickname));
+        TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial, memberId, creatorNickname));
         systemMessageService.append(trial.getId(), SystemMessage.Type.MEMBER_JOINED,
                 Map.of("memberId", creator.getMemberId(), "role", creator.getRole()));
         return trial;
@@ -45,7 +45,7 @@ public class TrialService {
         if (members.size() >= 2) {
             throw new TrialConflictException("Trial already has two members");
         }
-        TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trialId, memberId, inviteeNickname));
+        TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trial, memberId, inviteeNickname));
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
         systemMessageService.append(trialId, SystemMessage.Type.MEMBER_JOINED,
                 Map.of("memberId", invitee.getMemberId(), "role", invitee.getRole()));
