@@ -1,0 +1,23 @@
+plugins {
+	id 'java'
+}
+
+repositories {
+	mavenCentral()
+}
+
+configurations {
+	deps
+}
+
+dependencies {
+	// Keep in sync with the Postgres driver version resolved by the main
+	// build.gradle (via Spring Boot's dependency management) — check with
+	// `./gradlew dependencies --configuration runtimeClasspath | grep postgresql`.
+	deps 'org.postgresql:postgresql:42.7.14'
+}
+
+tasks.register('copyDeps', Copy) {
+	from configurations.deps
+	into 'build/resolved-libs'
+}

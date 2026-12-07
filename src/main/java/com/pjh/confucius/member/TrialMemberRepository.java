@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface TrialMemberRepository extends JpaRepository<TrialMember, TrialMemberId> {
 
-    @Query("select m from TrialMember m where m.id.trialId = :trialId")
+    @Query("select m from TrialMember m where m.trial.id = :trialId")
     List<TrialMember> findByTrialId(UUID trialId);
 }

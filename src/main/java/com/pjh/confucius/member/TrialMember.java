@@ -1,10 +1,16 @@
 package com.pjh.confucius.member;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.pjh.confucius.trial.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +36,22 @@ public class TrialMember {
     @EmbeddedId
     private TrialMemberId id;
 
+    /**
+     * @MapsId("trialId"): trial_id is one physical column shared by both
+     * this association's FK and the id.trialId component above — without
+     * @MapsId, JPA would try to map that same column twice (once per
+     * attribute) and fail at startup with a duplicate-column mapping
+     * error. This is what "derived identifier" means: the composite
+     * key's trialId part isn't an independent value, it's always
+     * whatever this association's target id is. LAZY + JsonIgnore for
+     * the same reason as Statement.trial.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("trialId")
+    @JoinColumn(name = "trial_id", nullable = false)
+    @JsonIgnore
+    private Trial trial;
+
     @Column(nullable = false)
     private String nickname;
 
@@ -46,19 +68,20 @@ public class TrialMember {
     protected TrialMember() {
     }
 
-    private TrialMember(UUID trialId, UUID memberId, String nickname, Role role) {
-        this.id = new TrialMemberId(trialId, memberId);
+    private TrialMember(Trial trial, UUID memberId, String nickname, Role role) {
+        this.trial = trial;
+        this.id = new TrialMemberId(trial.getId(), memberId);
         this.nickname = nickname;
         this.role = role;
         this.joinedAt = Instant.now();
     }
 
-    public static TrialMember creator(UUID trialId, UUID memberId, String nickname) {
-        return new TrialMember(trialId, memberId, nickname, Role.CREATOR);
+    public static TrialMember creator(Trial trial, UUID memberId, String nickname) {
+        return new TrialMember(trial, memberId, nickname, Role.CREATOR);
     }
 
-    public static TrialMember invitee(UUID trialId, UUID memberId, String nickname) {
-        return new TrialMember(trialId, memberId, nickname, Role.INVITEE);
+    public static TrialMember invitee(Trial trial, UUID memberId, String nickname) {
+        return new TrialMember(trial, memberId, nickname, Role.INVITEE);
     }
 
     public UUID getTrialId() {

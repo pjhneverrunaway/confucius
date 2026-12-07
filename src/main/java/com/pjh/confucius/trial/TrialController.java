@@ -108,7 +108,7 @@ public class TrialController {
                 .map(member -> new MemberView(member.getMemberId(), member.getNickname(), member.getRole()))
                 .toList();
         List<StatementView> statements = trial.getStatus() == Trial.Status.REVEALED
-                ? statementRepository.findByTrialId(trialId).stream()
+                ? statementRepository.findByTrial_Id(trialId).stream()
                         .map(s -> new StatementView(s.getMemberId(), s.getContent()))
                         .toList()
                 : List.of();

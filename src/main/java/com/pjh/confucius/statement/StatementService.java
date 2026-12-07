@@ -38,12 +38,12 @@ public class StatementService {
     @Transactional
     public StatementSubmissionResult submit(UUID trialId, UUID memberId, String content) {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
-        if (statementRepository.findByTrialIdAndMemberId(trialId, memberId).isPresent()) {
+        if (statementRepository.findByTrial_IdAndMemberId(trialId, memberId).isPresent()) {
             throw new TrialConflictException("Member already submitted a statement for this trial");
         }
-        statementRepository.save(Statement.create(trialId, memberId, content));
+        statementRepository.save(Statement.create(trial, memberId, content));
 
-        List<Statement> statements = statementRepository.findByTrialId(trialId);
+        List<Statement> statements = statementRepository.findByTrial_Id(trialId);
         if (statements.size() < 2) {
             return new StatementSubmissionResult(false, List.of());
         }
