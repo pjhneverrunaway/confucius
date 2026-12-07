@@ -1,0 +1,65 @@
+package com.pjh.confucius.trial;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.Getter;
+
+/**
+ * Trial status is forward-only (data-model.md State Machine): no CANCELLED
+ * value — cancel while WAITING_FOR_SECOND_MEMBER hard-deletes the row instead.
+ */
+@Entity
+@Table(name = "trial")
+@Getter
+public class Trial {
+
+    public enum Status {
+        WAITING_FOR_SECOND_MEMBER,
+        WAITING_FOR_READY,
+        STATEMENTS_PENDING,
+        REVEALED,
+        JUDGED
+    }
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @Column(name = "issue_title", nullable = false)
+    private String issueTitle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Status status;
+
+    @Column(name = "invite_token", nullable = false, unique = true)
+    private String inviteToken;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    protected Trial() {
+    }
+
+    private Trial(String issueTitle, String inviteToken) {
+        this.issueTitle = issueTitle;
+        this.inviteToken = inviteToken;
+        this.status = Status.WAITING_FOR_SECOND_MEMBER;
+        this.createdAt = Instant.now();
+    }
+
+    public static Trial create(String issueTitle, String inviteToken) {
+        return new Trial(issueTitle, inviteToken);
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
+    }
+}

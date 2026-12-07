@@ -45,22 +45,37 @@ spec.)
 ## TrialMember
 
 A participant inside exactly one trial. Deliberately named `TrialMember`
-(table `trial_member`), not `Member`, to keep this per-trial-only record
-distinct from the platform-wide `Account`/identity entity a future
-Account & Session feature will introduce. Referred to as `memberId` in
-foreign keys elsewhere in this document.
+(table `trial_member`), not `Member`, to keep this record distinct from the
+platform-wide `Account`/identity entity a future Account & Session feature
+will introduce. `memberId` is a client-generated UUID with no login/
+credentials/server-issued session behind it today — but it is deliberately
+the *same identifier space* that future Account's `id` will use: once
+Account & Session exists, today's `memberId` values become real Account
+ids directly, no migration/backfill needed to link existing `TrialMember`
+rows to accounts. For now it exists only to answer "is this the same
+member as before" across trials, for FR-019's one-ongoing-trial rule.
+
+**Key**: composite `(trialId, memberId)` — there is no separate surrogate
+`id`. `memberId` is not unique per row on its own (the same member has one
+row per trial, across however many trials they've been in over time); the
+pair is.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| id | UUID | PK |
-| trialId | UUID | FK → Trial |
-| nickname | String | trial-scoped, not a platform identity |
+| trialId | UUID | FK → Trial, part of PK |
+| memberId | UUID | client-supplied, part of PK — see FR-019 |
+| nickname | String | trial-scoped display name, not a platform identity |
 | role | enum (`CREATOR`, `INVITEE`) | |
 | readyAt | timestamp, nullable | set on readiness confirmation |
 | joinedAt | timestamp | |
 
-**Constraint**: at most 2 `TrialMember` rows per `trialId` (enforced at the
-service layer before insert, inside the same transaction as the insert).
+**Constraints**:
+- at most 2 `TrialMember` rows per `trialId` (enforced at the service layer
+  before insert, inside the same transaction as the insert).
+- a given `memberId` may have at most one row whose `Trial.status <>
+  JUDGED` at a time (FR-019) — checked before both create and join, via a
+  join against `Trial.status` (no separate column needed; cancelled trials
+  are hard-deleted and so never block, per the Cancel note above).
 
 ## Statement
 
@@ -69,8 +84,8 @@ A member's structured account of the situation — distinct from chat.
 | Field | Type | Notes |
 | --- | --- | --- |
 | id | UUID | PK |
-| trialId | UUID | FK → Trial |
-| memberId | UUID | FK → Member |
+| trialId | UUID | FK → Trial; FK (trialId, memberId) → TrialMember |
+| memberId | UUID | FK (trialId, memberId) → TrialMember's composite key |
 | content | text | |
 | submittedAt | timestamp | |
 
@@ -100,9 +115,9 @@ Ordinary free-argument chat, only possible after `REVEALED`.
 | Field | Type | Notes |
 | --- | --- | --- |
 | id | UUID | PK |
-| trialId | UUID | FK → Trial |
+| trialId | UUID | FK → Trial; FK (trialId, memberId) → TrialMember |
 | seq | BIGINT | per-`trialId` monotonic, DB-assigned at insert; unique on `(trialId, seq)` — same ordering rationale as `SystemMessage.seq` |
-| memberId | UUID | FK → Member |
+| memberId | UUID | FK (trialId, memberId) → TrialMember's composite key |
 | content | text | |
 | sentAt | timestamp | |
 
@@ -113,8 +128,8 @@ A pending mutual-consent poll for producing a verdict.
 | Field | Type | Notes |
 | --- | --- | --- |
 | id | UUID | PK |
-| trialId | UUID | FK → Trial |
-| requestedByMemberId | UUID | FK → Member |
+| trialId | UUID | FK → Trial; FK (trialId, requestedByMemberId) → TrialMember |
+| requestedByMemberId | UUID | FK (trialId, requestedByMemberId) → TrialMember's composite key |
 | consentStatus | enum (`PENDING`, `CONSENTED`, `DECLINED`) | |
 | requestedAt | timestamp | |
 | respondedAt | timestamp, nullable | |

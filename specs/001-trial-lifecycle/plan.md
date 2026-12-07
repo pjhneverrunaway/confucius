@@ -135,9 +135,12 @@ src/main/java/com/pjh/confucius/
 
 src/main/resources/
 └── db/changelog/
-    ├── db.changelog-master.yaml   # includes per-feature changelogs below
+    ├── db.changelog-master.yaml   # includes each file below, added incrementally
     └── 001-trial-lifecycle/
-        └── 001-create-trial-tables.sql   # Liquibase formatted-SQL changeset(s)
+        ├── 001-foundational-trial-tables.sql   # trial, trial_member
+        ├── 002-us1-system-message-table.sql
+        ├── 003-us2-statement-table.sql
+        └── 004-us3-chat-verdict-tables.sql      # chat_message, verdict_request, verdict
 
 src/test/java/com/pjh/confucius/
 └── (mirrors src/main, plus integration tests using Testcontainers —
