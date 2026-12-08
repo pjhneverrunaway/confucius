@@ -28,14 +28,14 @@ docker compose run --rm liquibase
    ```bash
    curl -X POST localhost:8080/api/trials \
      -H 'Content-Type: application/json' \
-     -d '{"issueTitle":"Who forgot the anniversary","nickname":"A"}'
+     -d '{"issueTitle":"Who forgot the anniversary","nickname":"A","memberId":"<uuid>"}'
    ```
    Expect `201` with `trialId` and `inviteLink`.
 
 2. **Join** (User Story 1, Scenario 2):
    ```bash
    curl -X POST localhost:8080/api/trials/{trialId}/join \
-     -H 'Content-Type: application/json' -d '{"nickname":"B"}'
+     -H 'Content-Type: application/json' -d '{"nickname":"B","memberId":"<uuid>"}'
    ```
    Expect `200` with `memberId`. A third join attempt should return `409`
    (Scenario 3).
