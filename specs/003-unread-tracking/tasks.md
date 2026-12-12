@@ -33,7 +33,7 @@ description: "Task list for Unread Tracking implementation"
   production data; Kafka's `hash(key) % numPartitions` partitioner would
   otherwise risk reassigning an existing trial's events to a different
   partition on a later resize)
-- [ ] T002 [P] Add a `KafkaTemplate<UUID, String>` producer bean in
+- [ ] T002 Add a `KafkaTemplate<UUID, String>` producer bean in
   `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java`,
   configured with `UUIDSerializer` for the key (matching
   `TranscriptTopology.INPUT_TOPIC`'s key type) and `StringSerializer` for
@@ -158,40 +158,53 @@ working produce→store→push pipeline to have anything to track).
   **and** a `NonceEvictionRequested` fires when a chat nonce existed at
   or below that seq, confirming it's removed afterward (research.md §4,
   §5, §10)
+- [ ] T013 [P] [US2] Testcontainers-Postgres integration test in
+  `src/test/java/com/pjh/confucius/trial/TrialControllerUnreadCountIT.java`
+  exercising `GET /api/trials/{trialId}?memberId=...` directly (not just
+  the underlying repository/Kafka plumbing — covers spec.md US2's four
+  acceptance scenarios and SC-002/SC-003/SC-004 end to end): `unreadCount`
+  is 0 right after that member's `readSeq` is advanced to match
+  `lastSeq`; is `>0` when another member produced an event this member
+  hasn't acknowledged; is unaffected by the member's own produced event
+  (seed `readSeq`/`lastSeq` as if their own action already advanced both,
+  per research.md §7 — their own action was never counted unread in the
+  first place, so there's nothing to "clear"); and is unchanged by
+  simulating a disconnect/reconnect (no read-ack sent) between two reads
+  (depends on: T031 — written first per TDD, expected to fail until then)
 
 ### Implementation for User Story 2
 
-- [ ] T013 [P] [US2] Write the Liquibase changeset adding
+- [ ] T014 [P] [US2] Write the Liquibase changeset adding
   `trial.last_seq BIGINT NOT NULL DEFAULT 0` and
   `trial_member.read_seq BIGINT NOT NULL DEFAULT 0` in
   `src/main/resources/db/changelog/003-unread-tracking/002-add-last-seq-and-read-seq.sql`,
   and add its `include` to `db.changelog-master.yaml`, citing
   data-model.md `Trial.lastSeq` and `TrialMember.readSeq`
-- [ ] T014 [P] [US2] Add the `lastSeq` field (`long`, citing data-model.md
+- [ ] T015 [P] [US2] Add the `lastSeq` field (`long`, citing data-model.md
   `Trial.lastSeq` — never decreases, updated only via
   `LastSeqUpdateListener`) to
-  `src/main/java/com/pjh/confucius/trial/Trial.java` (depends on: T013)
-- [ ] T015 [P] [US2] Add the `readSeq` field (`long`, citing data-model.md
+  `src/main/java/com/pjh/confucius/trial/Trial.java` (depends on: T014)
+- [ ] T016 [P] [US2] Add the `readSeq` field (`long`, citing data-model.md
   `TrialMember.readSeq` — no DB-level `<= lastSeq` constraint, see
   data-model.md's Constraint note) to
   `src/main/java/com/pjh/confucius/member/TrialMember.java` (depends on:
-  T013)
-- [ ] T016 [P] [US2] Add
+  T014)
+- [ ] T017 [P] [US2] Add
   `@Modifying @Query("update Trial t set t.lastSeq = :seq where t.id = :trialId and t.lastSeq < :seq") int advanceLastSeqIfGreater(UUID trialId, long seq)`
   to
   `src/main/java/com/pjh/confucius/trial/TrialRepository.java` — the
   `AND lastSeq < :seq` guard makes this equivalent to
   `GREATEST(last_seq, :seq)` (research.md §4) while additionally
   reporting via its return value whether the update actually advanced
-  anything (depends on: T014)
-- [ ] T017 [P] [US2] Add the same `advanceReadSeqIfGreater(UUID trialId, UUID memberId, long seq)`
+  anything (depends on: T015)
+- [ ] T018 [P] [US2] Add the same `advanceReadSeqIfGreater(UUID trialId, UUID memberId, long seq)`
   pattern (citing data-model.md `TrialMember.readSeq`) to
   `src/main/java/com/pjh/confucius/member/TrialMemberRepository.java`
-  (depends on: T015)
-- [ ] T018 [P] [US2] Create `NonceEvictionRequested` in
+  (depends on: T016)
+- [ ] T019 [P] [US2] Create `NonceEvictionRequested` in
   `src/main/java/com/pjh/confucius/message/NonceEvictionRequested.java`:
   `record NonceEvictionRequested(UUID trialId, UUID memberId, long upToSeq)`
-- [ ] T019 [US2] Create `NonceEvictionProcessor` in
+- [ ] T020 [US2] Create `NonceEvictionProcessor` in
   `src/main/java/com/pjh/confucius/message/NonceEvictionProcessor.java`
   implementing `Processor<UUID, String, Void, Void>` (no forwarding —
   this processor is terminal): deserializes `NonceEvictionRequested`
@@ -202,76 +215,77 @@ working produce→store→push pipeline to have anything to track).
   (research.md §10 — exploits `NonceKey`'s fixed 32-byte
   trialId+memberId prefix, same technique `TranscriptKey.rangeStart`/
   `rangeEnd` already uses for `messageStore`), deletes every entry in
-  that range whose stored seq value is `<= upToSeq` (depends on: T018)
-- [ ] T020 [US2] Modify
+  that range whose stored seq value is `<= upToSeq` (depends on: T019)
+- [ ] T021 [US2] Modify
   `src/main/java/com/pjh/confucius/message/TranscriptTopology.java`:
   add a `nonce-eviction-requested` source (keyed by `trialId`, matching
   the other two topics' deserializers), add a `NonceEvictionProcessor`
   node, and connect it to the existing `nonceStore` via
   `connectProcessorAndStateStores` (sharing the store with
-  `TranscriptProcessor` — research.md §10) (depends on: T019)
-- [ ] T021 [US2] Add a third `NewTopic` bean (`nonce-eviction-requested`,
+  `TranscriptProcessor` — research.md §10) (depends on: T020)
+- [ ] T022 [P] [US2] Add a third `NewTopic` bean (`nonce-eviction-requested`,
   6 partitions, matching the other two for co-partitioning — research.md
   §8) in
   `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java`
-  (depends on: T001, T020)
-- [ ] T022 [P] [US2] Create `NonceEvictionRequestProducer` in
+  (depends on: T001 — independent of T021, different file, no code
+  dependency between a `@Bean` declaration and the topology wiring)
+- [ ] T023 [P] [US2] Create `NonceEvictionRequestProducer` in
   `src/main/java/com/pjh/confucius/message/NonceEvictionRequestProducer.java`:
   thin `KafkaTemplate` wrapper publishing a `NonceEvictionRequested`
-  keyed by `trialId` to the new topic (depends on: T018, T021)
-- [ ] T023 [P] [US2] Create `ReadSeqKey` in
+  keyed by `trialId` to the new topic (depends on: T019, T022)
+- [ ] T024 [P] [US2] Create `ReadSeqKey` in
   `src/main/java/com/pjh/confucius/readstate/ReadSeqKey.java`:
   `record ReadSeqKey(UUID trialId, UUID memberId)`
-- [ ] T024 [US2] Create `ReadSeqCache` in
+- [ ] T025 [US2] Create `ReadSeqCache` in
   `src/main/java/com/pjh/confucius/readstate/ReadSeqCache.java`:
   `ConcurrentHashMap<ReadSeqKey, Long>` with `recordRead(trialId, memberId, seq)`
   (keeps the max across repeated calls for the same key) and a way to
-  snapshot entries for flushing (depends on: T023)
-- [ ] T025 [US2] Create `ReadAckController` in
+  snapshot entries for flushing (depends on: T024)
+- [ ] T026 [US2] Create `ReadAckController` in
   `src/main/java/com/pjh/confucius/readstate/ReadAckController.java`:
   `@MessageMapping("/trials/{trialId}/read")` STOMP handler taking
   `{memberId, seq}` (contracts/unread-tracking-api.md), calls
   `ReadSeqCache.recordRead(...)` — used identically whether the
   acknowledged entry was the member's own just-sent action or anyone
-  else's, with no special-casing (research.md §7) (depends on: T024)
-- [ ] T026 [P] [US2] Create `SessionTrialMemberRegistry` in
+  else's, with no special-casing (research.md §7) (depends on: T025)
+- [ ] T027 [P] [US2] Create `SessionTrialMemberRegistry` in
   `src/main/java/com/pjh/confucius/readstate/SessionTrialMemberRegistry.java`:
   `@EventListener(SessionSubscribeEvent.class)` reads `trialId`/`memberId`
   from the STOMP `SUBSCRIBE` frame's native headers when a client
   subscribes to `/topic/trials/{trialId}`, records
   `sessionId -> ReadSeqKey` in a `ConcurrentHashMap`; exposes a lookup
-  (and remove) method by session ID (research.md §11) (depends on: T023)
-- [ ] T027 [US2] Create `ReadSeqFlushScheduler` in
+  (and remove) method by session ID (research.md §11) (depends on: T024)
+- [ ] T028 [US2] Create `ReadSeqFlushScheduler` in
   `src/main/java/com/pjh/confucius/readstate/ReadSeqFlushScheduler.java`:
   `@Scheduled(fixedRate = 15000)` (research.md §5), iterates
   `ReadSeqCache`'s entries, calls
   `TrialMemberRepository.advanceReadSeqIfGreater` for each; whenever that
   reports an actual advance (not a no-op), also calls
   `NonceEvictionRequestProducer` with that `trialId`/`memberId`/`seq`
-  (research.md §10) (depends on: T024, T017, T022)
-- [ ] T028 [US2] Create `TrialDisconnectListener` in
+  (research.md §10) (depends on: T025, T018, T023)
+- [ ] T029 [US2] Create `TrialDisconnectListener` in
   `src/main/java/com/pjh/confucius/readstate/TrialDisconnectListener.java`:
   `@EventListener(SessionDisconnectEvent.class)` looks up the
   disconnecting session in `SessionTrialMemberRegistry`; if found,
   defensively flushes just that one `ReadSeqCache` entry via the same
   `advanceReadSeqIfGreater` + conditional `NonceEvictionRequestProducer`
-  call as T027 — this flush is defensive, not a "session ended" signal
-  (research.md §6, §11) (depends on: T026, T024, T017, T022)
-- [ ] T029 [US2] Create `LastSeqUpdateListener` in
+  call as T028 — this flush is defensive, not a "session ended" signal
+  (research.md §6, §11) (depends on: T027, T025, T018, T023)
+- [ ] T030 [US2] Create `LastSeqUpdateListener` in
   `src/main/java/com/pjh/confucius/readstate/LastSeqUpdateListener.java`:
   `@KafkaListener` on `transcript-entries-recorded`, deserializes the
   recorded entry, calls `TrialRepository.advanceLastSeqIfGreater` —
   does not touch `SimpMessagingTemplate` (that already happened inside
   `TranscriptProcessor`, per US1/T005 — research.md §4) (depends on:
-  T016)
-- [ ] T030 [US2] Modify
+  T017)
+- [ ] T031 [US2] Modify
   `src/main/java/com/pjh/confucius/trial/TrialController.java`'s
   `GET /api/trials/{trialId}` handler: require a `memberId` query
   parameter (contracts/unread-tracking-api.md), find that member's
   `readSeq` from the already-fetched member list (404 if no match),
   compute `unreadCount = Math.max(0, trial.getLastSeq() - member.getReadSeq())`
   (data-model.md's clamp-at-zero note) and include it in the response
-  (depends on: T014, T015)
+  (depends on: T015, T016)
 
 **Checkpoint**: User Stories 1 and 2 both work independently
 (quickstart.md steps 3-7).
@@ -280,7 +294,7 @@ working produce→store→push pipeline to have anything to track).
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T031 [P] Run the full quickstart.md validation scenario end-to-end
+- [ ] T032 [P] Run the full quickstart.md validation scenario end-to-end
   against a locally running instance, confirming all 7 steps behave as
   documented
 
@@ -308,10 +322,10 @@ builds on, despite both being P1.
   and sequential edits to one file is simplest.
 - Within US1: T003 (test) can be written in parallel with T004
   (producer) since they depend on different prior tasks.
-- Within US2: T013/T014/T015 (schema + two entity fields) are
-  independent; T016/T017 (the two repository methods) are independent
-  once their respective entities exist; T018 (record), T023 (record),
-  T026 (registry) have no blocking dependencies on each other.
+- Within US2: T014/T015/T016 (schema + two entity fields) are
+  independent; T017/T018 (the two repository methods) are independent
+  once their respective entities exist; T019 (record), T024 (record),
+  T027 (registry) have no blocking dependencies on each other.
 
 ---
 
