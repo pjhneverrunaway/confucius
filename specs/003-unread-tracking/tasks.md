@@ -182,39 +182,48 @@ unaffected and several are already complete.
   source topic, assert the correctly-reshaped, correctly-keyed record
   lands on `transcript-entries-requested` (and that a non-`"c"` op is
   ignored) (depends on: T004j)
-- [ ] T004l [US1] End-to-end manual verification against real
+- [X] T004l [US1] End-to-end manual verification against real
   docker-compose services: create a trial, confirm an `outbox_event` row
   appears, confirm it's relayed through Debezium → `OutboxRelayProcessor`
   → `TranscriptProcessor` → pushed over `/topic/trials/{trialId}` and
   readable via `TranscriptReader` (depends on: T004h, T004j)
 
-  **BLOCKED (as of this session)**: registering `debezium/outbox-connector.json`
-  against the running `connect` service (`PUT :8083/connectors/outbox-connector/config`)
-  times out after ~90s with `500 {"error_code":500,"message":"Request timed
-  out. The worker is currently ensuring membership in the cluster, which
-  began at <timestamp>"}`. Retried a second time ~9 minutes later — the
-  error repeated with the *exact same* `began at` timestamp, meaning the
-  worker's group-join attempt is wedged, not merely slow/retrying.
-  `docker compose logs connect` shows `Herder started` logged, and the
-  underlying Kafka consumer group join (`confucius-connect-configs`)
-  succeeded earlier — so the stall is specifically in Connect's internal
-  leader-election/REST-forwarding path, not basic broker connectivity.
-  Suspected same class of bug as the Kafka dual-listener issue fixed
-  earlier this session: Connect's REST advertised host/port
-  (`rest.advertised.host.name`/`rest.advertised.port`, currently unset —
-  defaulting to something not reachable from itself inside the container)
-  may be wrong, causing the single-node "cluster" to never see itself as
-  leader. Not yet diagnosed further — stopped here to wrap up the session
-  cleanly rather than open a new debugging thread.
+  **Resolved**: the real root cause was not Connect's REST layer at all —
+  it was the single-broker Kafka cluster's `__consumer_offsets` topic
+  failing to auto-create (`INVALID_REPLICATION_FACTOR`, default of 3
+  against 1 broker), which silently wedges *any* consumer group's
+  coordinator state forever, including Kafka Connect's own group
+  protocol. Fixed by adding `KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1`
+  (plus the transaction-log equivalents) to `docker-compose.yml`'s
+  `kafka` service. Confirmed via `docker compose logs kafka` that the
+  group stabilized within seconds after the fix, vs. never, before it.
 
-  **Next step**: inspect/set `CONNECT_REST_ADVERTISED_HOST_NAME` (likely
-  `connect`, matching its docker-compose service name) and
-  `CONNECT_REST_ADVERTISED_PORT: "8083"` explicitly in `docker-compose.yml`'s
-  `connect` service env, same pattern as the Kafka listener fix; restart
-  `connect`, retry the PUT. `OutboxRelayProcessorTest` (unit-level, fabricated
-  envelope) passes cleanly and is NOT affected by this — it proves nothing
-  about whether real Debezium actually produces that envelope shape, which
-  is exactly what this manual check is for.
+  Two more gaps surfaced and were fixed while exercising this end to
+  end: (1) `KafkaStreamsConfig` had no `NewTopic` bean for
+  `TranscriptTopology.OUTBOX_CDC_TOPIC` — it's a Streams source topic
+  like the other two, so it must exist before `KafkaStreams.start()`,
+  but nothing had been creating it explicitly; added one. (2) that led
+  to a design discussion on its partition count — Debezium defaults to
+  keying CDC messages by the source row's own PK, which would let two
+  outbox rows for the *same* trial land on different partitions and be
+  relayed out of order; resolved by setting
+  `debezium/outbox-connector.json`'s `message.key.columns` to
+  `public.outbox_event:trial_id`, letting the topic safely use 6
+  partitions (matching the other two) while preserving per-trial order —
+  verified empirically by inserting rows across two trials directly and
+  confirming via `kafka-console-consumer --print-partition` that every
+  row for a given trial landed on one partition. See research.md §12 for
+  the full writeup.
+
+  Full manual run: created a trial via `POST /api/trials`, joined a
+  second member via `POST /{id}/join`, confirmed both produced an
+  `outbox_event` row (`psql`), confirmed both were relayed onto
+  `transcript-entries-recorded` correctly keyed by `trialId` and in the
+  correct causal order (seq 1, 2 — `kafka-console-consumer`), confirmed
+  `system_message` table doesn't exist, confirmed no exceptions in the
+  app log around the `SimpMessagingTemplate` push, then fully restarted
+  the app process and re-read the topic — identical two entries, same
+  seqs, no loss or duplication.
 
 **Checkpoint**: User Story 1 is independently functional and testable
 (quickstart.md steps 1-2), now with reliable delivery (FR-001a).

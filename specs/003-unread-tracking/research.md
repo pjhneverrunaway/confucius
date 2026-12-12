@@ -409,3 +409,42 @@ Debezium's envelope would arrive double-wrapped
 (`{"schema": {...}, "payload": {before, after, source, op, ts_ms}}`),
 complicating `OutboxRelayProcessor`'s parsing for no benefit here (no
 schema registry is in use in this project).
+
+**Single-broker cluster detail that actually blocked T004l for a whole
+session**: the dev `kafka` service has only one broker, but Kafka's
+`offsets.topic.replication.factor` default is 3. That mismatch makes
+`__consumer_offsets`'s auto-creation fail with `INVALID_REPLICATION_FACTOR`
+every time anything tries to join *any* consumer group — including
+Kafka Connect's own group-membership protocol, which is why registering
+the connector kept timing out with "ensuring membership in the cluster"
+regardless of Connect-specific config. Not a Connect bug at all. Fixed
+by setting `KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1` (and the matching
+`KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR`/`_MIN_ISR`) on the
+`kafka` service in `docker-compose.yml`.
+
+**The CDC topic needs its own partition-count decision, deliberately
+different from the default key**: `TranscriptTopology.OUTBOX_CDC_TOPIC`
+is a Kafka Streams source topic exactly like the other two, so
+`KafkaStreamsConfig` needs an explicit `NewTopic` bean for it too (it
+would otherwise only come into existence lazily, the first time Debezium
+produces to it — which can't happen before the first `outbox_event` row
+exists, which can't happen before this app starts, which can't happen
+before that topic exists: a startup deadlock). Debezium's *default* key
+for a CDC message is the source row's own primary key (`outbox_event.id`
+here) — fine for a 1-partition topic, but if given more partitions for
+throughput headroom, two outbox rows for the *same trial* could hash to
+different partitions and be relayed out of order, since Kafka only
+orders within a partition. Fixed by setting
+`debezium/outbox-connector.json`'s `message.key.columns` to
+`public.outbox_event:trial_id`, overriding the key to just `trial_id`
+before any partitioning decision happens — verified empirically (not
+just by reasoning about it) by inserting several rows across two
+trials directly via `psql` and consuming with
+`kafka-console-consumer --print-partition`: every row for a given trial
+landed on the same partition, regardless of which specific outbox row
+produced it. This mirrors the same co-partitioning guarantee
+`transcript-entries-requested`/`transcript-entries-recorded` already
+get from being keyed by `trialId` directly, so `OUTBOX_CDC_TOPIC` also
+uses 6 partitions, not 1 — `OutboxRelayProcessor` itself needs no
+changes, since it already discarded the incoming key entirely and reads
+`trialId` from the envelope's `after` object instead.

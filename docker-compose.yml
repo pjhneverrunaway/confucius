@@ -39,6 +39,15 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Single-broker cluster: the default replication factor of 3 for
+      # auto-created internal topics (__consumer_offsets, __transaction_state)
+      # can never be satisfied, which silently wedges every consumer
+      # group's coordinator state forever (including Kafka Connect's own
+      # group protocol — this is what caused T004l's "ensuring membership"
+      # stall).
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
 
   # Kafka Connect worker running Debezium's Postgres connector
   # (003-unread-tracking research.md §12) — tails Postgres's WAL for

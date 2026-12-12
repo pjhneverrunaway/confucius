@@ -18,8 +18,14 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>Consumes Debezium's raw CDC envelope off {@code confucius.public.outbox_event}
  * ({@code {before, after, source, op, ts_ms}} — standard across all
- * Debezium connectors); the incoming key (the outbox row's own {@code id})
- * is irrelevant and discarded. Debezium's {@code after} object uses the
+ * Debezium connectors); the incoming key ({@code trial_id}, via
+ * {@code debezium/outbox-connector.json}'s {@code message.key.columns} —
+ * overriding Debezium's default of the outbox row's own {@code id}, so
+ * same-trial events co-partition instead of scattering across the
+ * topic's 6 partitions) is still irrelevant here and discarded, since
+ * {@code trialId} is read from {@code after} instead and re-keying
+ * happens on the outgoing {@code forward} below regardless. Debezium's
+ * {@code after} object uses the
  * database's own column names (snake_case — {@code trial_id}, not the
  * Java entity's {@code trialId}), and represents the {@code payload}
  * JSONB column as a plain string already containing the exact

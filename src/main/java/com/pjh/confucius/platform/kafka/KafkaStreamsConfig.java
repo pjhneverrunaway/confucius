@@ -66,6 +66,27 @@ public class KafkaStreamsConfig {
     }
 
     /**
+     * 6 partitions, matching the other two — safe because
+     * {@code debezium/outbox-connector.json}'s {@code message.key.columns}
+     * overrides Debezium's default key (the outbox row's own id) to just
+     * {@code trial_id}, so every event for a given trial always hashes to
+     * the same partition, same as the other two trialId-keyed topics
+     * (verified empirically: inserting several rows across two trials and
+     * consuming with print.key/print.partition showed every row for a
+     * given trial landing on one partition — research.md §12). Must exist
+     * before {@code KafkaStreams} starts, same reasoning as the other two
+     * beans' Javadoc above: this is a Streams source topic too
+     * (TranscriptTopology.OUTBOX_CDC_TOPIC), and it would otherwise only
+     * come into existence lazily, whenever Debezium first produces to it
+     * — which never happens before the first outbox_event row is
+     * inserted, which never happens before this app can insert one.
+     */
+    @Bean
+    public NewTopic outboxCdcTopic() {
+        return new NewTopic(TranscriptTopology.OUTBOX_CDC_TOPIC, 6, (short) 1);
+    }
+
+    /**
      * Keyed with {@link UUIDSerializer} to match {@code TranscriptTopology}'s
      * topics, whose keys are always a trialId (003-unread-tracking plan.md
      * Project Structure). Used by {@code SystemMessageRequestProducer} and
