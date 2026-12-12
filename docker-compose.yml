@@ -7,6 +7,10 @@ services:
       POSTGRES_PASSWORD: confucius
     ports:
       - "5432:5432"
+    # wal_level=logical: required for Debezium's logical-decoding-based
+    # CDC (003-unread-tracking research.md §12) — the default `replica`
+    # supports physical replication only, not row-level change capture.
+    command: ["postgres", "-c", "wal_level=logical"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U confucius"]
       interval: 2s
@@ -17,6 +21,71 @@ services:
     image: apache/kafka:4.3.1
     ports:
       - "9092:9092"
+    environment:
+      # Dual listener: the image's default advertised.listeners is
+      # hardcoded to localhost:9092, which only works for host-machine
+      # clients (our app, Testcontainers). The `connect` service runs in
+      # a different container, where "localhost" means itself — it
+      # needs the broker advertised by its docker-network hostname
+      # instead. Once ANY KAFKA_* override is set, the image's
+      # auto-defaulting for the rest of KRaft bootstrap config stops
+      # applying, so the single-node process.roles/node.id/quorum-voters
+      # trio has to be spelled out explicitly here too.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:9093,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+  # Kafka Connect worker running Debezium's Postgres connector
+  # (003-unread-tracking research.md §12) — tails Postgres's WAL for
+  # outbox_event inserts, emits Debezium's raw CDC envelope (NOT using
+  # the built-in Outbox Event Router SMT — see research.md §12 for why);
+  # OutboxRelayProcessor, our own Kafka Streams code, does the
+  # envelope-unwrapping instead.
+  connect:
+    image: quay.io/debezium/connect:3.0
+    depends_on:
+      kafka:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: confucius-connect
+      CONFIG_STORAGE_TOPIC: confucius-connect-configs
+      OFFSET_STORAGE_TOPIC: confucius-connect-offsets
+      STATUS_STORAGE_TOPIC: confucius-connect-status
+      # Schemaless JSON, not the default schema+payload envelope — this
+      # project has no schema registry, and OutboxRelayProcessor expects
+      # to parse Debezium's envelope directly (research.md §12).
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+
+  # One-shot registration of the Debezium connector config against the
+  # `connect` service's REST API — explicit, not automatic, matching the
+  # `liquibase` service's pattern below (research.md §12).
+  connect-setup:
+    image: curlimages/curl:8.11.1
+    profiles: ["tools"]
+    depends_on:
+      connect:
+        condition: service_started
+    volumes:
+      - ./debezium:/debezium
+    entrypoint:
+      - sh
+      - -c
+      - >
+        until curl -sf http://connect:8083/connectors; do sleep 2; done;
+        curl -i -X PUT -H "Content-Type: application/json"
+        --data @/debezium/outbox-connector.json
+        http://connect:8083/connectors/outbox-connector/config
 
   liquibase:
     build:

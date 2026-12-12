@@ -112,8 +112,112 @@ restart (spec.md US1).
   `src/main/resources/db/changelog/003-unread-tracking/001-drop-system-message-table.sql`,
   and add its `include` to `db.changelog-master.yaml` (depends on: T008)
 
+### Revision: reliable outbox delivery (found during implementation — research.md §12)
+
+**Why this exists**: T004's original implementation had
+`SystemMessageRequestProducer` call `KafkaTemplate.send()` directly from
+inside `SystemMessageService.append()`, itself called from inside
+`TrialService`'s `@Transactional` methods. `send()` is fire-and-forget by
+default — a background-thread failure after the method returns would let
+the DB transaction commit while the corresponding system message never
+exists anywhere. Found and fixed before moving to US2, per FR-001a
+(added to spec.md as part of this fix). Task IDs are sub-lettered off
+T004 (rather than renumbering the whole file) since T005-T032 are
+unaffected and several are already complete.
+
+- [X] T004a [US1] Create `OutboxEvent` entity (`id`, `trialId`,
+  `payload`, `createdAt`) in
+  `src/main/java/com/pjh/confucius/outbox/OutboxEvent.java`
+- [X] T004b [P] [US1] Create `OutboxEventRepository` in
+  `src/main/java/com/pjh/confucius/outbox/OutboxEventRepository.java`
+  (depends on: T004a)
+- [X] T004c [US1] Write the Liquibase changeset creating `outbox_event`
+  (`id UUID PK`, `trial_id UUID NOT NULL`, `payload JSONB NOT NULL`,
+  `created_at TIMESTAMP NOT NULL`) in
+  `src/main/resources/db/changelog/003-unread-tracking/003-outbox-event-table.sql`,
+  and add its `include` to `db.changelog-master.yaml` (depends on: T004a)
+- [X] T004d [US1] Modify
+  `src/main/java/com/pjh/confucius/message/SystemMessageRequestProducer.java`:
+  replace the `KafkaTemplate`/`kafkaTemplate.send(...)` body with
+  `outboxEventRepository.save(new OutboxEvent(trialId, json))` — same
+  `publish(UUID, SystemMessageType, Map)` signature, so
+  `SystemMessageService` (T007) needs no further changes at all
+  (research.md §12) (depends on: T004b)
+- [X] T004e [US1] Modify `docker-compose.yml`'s `postgres` service to run
+  with `wal_level=logical` (Debezium's logical-decoding requirement —
+  research.md §12)
+- [X] T004f [US1] Add a new `connect` service to `docker-compose.yml`
+  (`debezium/connect` image — bundles the Debezium Postgres connector),
+  wired to the existing `kafka`/`postgres` services, with
+  `value.converter.schemas.enable=false`/`key.converter.schemas.enable=false`
+  so the CDC envelope arrives unwrapped (research.md §12)
+- [X] T004g [US1] Create the Debezium Postgres connector config (no
+  Outbox Event Router transform — research.md §12's "why not the
+  built-in SMT") in `debezium/outbox-connector.json`: watches
+  `public.outbox_event`, `plugin.name=pgoutput`, auto-created replication
+  slot/publication
+- [X] T004h [US1] Add a one-shot connector-registration service to
+  `docker-compose.yml` (mirrors the existing `liquibase` service's
+  pattern — explicit, not automatic) that `curl`s
+  `debezium/outbox-connector.json` to the `connect` service's REST API
+  once Connect is up (depends on: T004f, T004g)
+- [X] T004i [P] [US1] Create `OutboxRelayProcessor` in
+  `src/main/java/com/pjh/confucius/message/OutboxRelayProcessor.java`:
+  `Processor<String, String, UUID, String>` (no shared state store needed
+  — this is a separate sub-topology) — parses Debezium's raw envelope
+  (`{before, after, source, op, ts_ms}`), filters to `op == "c"`,
+  extracts `after.trialId`/`after.payload`, forwards a record keyed by
+  the parsed `trialId` (research.md §12)
+- [X] T004j [US1] Modify
+  `src/main/java/com/pjh/confucius/message/TranscriptTopology.java`:
+  add `confucius.public.outbox_event` as a second, independent source
+  (String key/value deserializers — the row's own outbox `id` as key is
+  irrelevant and discarded), add the `OutboxRelayProcessor` node, and
+  sink its output into the existing `TranscriptTopology.INPUT_TOPIC`
+  (`transcript-entries-requested`) — a third independent sub-topology
+  inside the same `Topology` (depends on: T004i)
+- [X] T004k [P] [US1] `TopologyTestDriver` test in
+  `src/test/java/com/pjh/confucius/message/OutboxRelayProcessorTest.java`:
+  pipe a synthetic Debezium envelope JSON directly into the outbox-event
+  source topic, assert the correctly-reshaped, correctly-keyed record
+  lands on `transcript-entries-requested` (and that a non-`"c"` op is
+  ignored) (depends on: T004j)
+- [ ] T004l [US1] End-to-end manual verification against real
+  docker-compose services: create a trial, confirm an `outbox_event` row
+  appears, confirm it's relayed through Debezium → `OutboxRelayProcessor`
+  → `TranscriptProcessor` → pushed over `/topic/trials/{trialId}` and
+  readable via `TranscriptReader` (depends on: T004h, T004j)
+
+  **BLOCKED (as of this session)**: registering `debezium/outbox-connector.json`
+  against the running `connect` service (`PUT :8083/connectors/outbox-connector/config`)
+  times out after ~90s with `500 {"error_code":500,"message":"Request timed
+  out. The worker is currently ensuring membership in the cluster, which
+  began at <timestamp>"}`. Retried a second time ~9 minutes later — the
+  error repeated with the *exact same* `began at` timestamp, meaning the
+  worker's group-join attempt is wedged, not merely slow/retrying.
+  `docker compose logs connect` shows `Herder started` logged, and the
+  underlying Kafka consumer group join (`confucius-connect-configs`)
+  succeeded earlier — so the stall is specifically in Connect's internal
+  leader-election/REST-forwarding path, not basic broker connectivity.
+  Suspected same class of bug as the Kafka dual-listener issue fixed
+  earlier this session: Connect's REST advertised host/port
+  (`rest.advertised.host.name`/`rest.advertised.port`, currently unset —
+  defaulting to something not reachable from itself inside the container)
+  may be wrong, causing the single-node "cluster" to never see itself as
+  leader. Not yet diagnosed further — stopped here to wrap up the session
+  cleanly rather than open a new debugging thread.
+
+  **Next step**: inspect/set `CONNECT_REST_ADVERTISED_HOST_NAME` (likely
+  `connect`, matching its docker-compose service name) and
+  `CONNECT_REST_ADVERTISED_PORT: "8083"` explicitly in `docker-compose.yml`'s
+  `connect` service env, same pattern as the Kafka listener fix; restart
+  `connect`, retry the PUT. `OutboxRelayProcessorTest` (unit-level, fabricated
+  envelope) passes cleanly and is NOT affected by this — it proves nothing
+  about whether real Debezium actually produces that envelope shape, which
+  is exactly what this manual check is for.
+
 **Checkpoint**: User Story 1 is independently functional and testable
-(quickstart.md steps 1-2).
+(quickstart.md steps 1-2), now with reliable delivery (FR-001a).
 
 ---
 

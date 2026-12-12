@@ -116,6 +116,12 @@ explicitly acknowledge having seen it.
   tracking is driven by the transcript's own assigned order, never by
   wall-clock timestamps, so the result is always deterministic regardless
   of timing.
+- What happens if the component relaying a produced system message to
+  the durable event store is temporarily unavailable right after the
+  triggering action's database change commits? → The database change and
+  the event are never allowed to diverge (FR-001a) — the event is
+  guaranteed to eventually arrive once the relay recovers, even if
+  delivery is delayed; it must never be silently dropped.
 
 ## Requirements *(mandatory)*
 
@@ -124,6 +130,12 @@ explicitly acknowledge having seen it.
 - **FR-001**: System MUST record every system message through the same
   durable, ordered event store used for chat messages, rather than writing
   it directly to a relational database.
+- **FR-001a**: The action that produces a system message (e.g. a member
+  joining) and the event actually reaching the durable event store MUST
+  succeed or fail together — system MUST NOT allow the originating
+  database change to be saved while silently failing to produce the
+  corresponding event (and vice versa). A transient failure to relay the
+  event MUST delay delivery, never lose it.
 - **FR-002**: System MUST NOT perform any migration or backfill of system
   messages recorded before this feature existed.
 - **FR-003**: System MUST track, per trial, the highest-ordered event
@@ -169,6 +181,9 @@ explicitly acknowledge having seen it.
   among their own unread events.
 - **SC-004**: A connection interruption followed by a normal reconnect
   never, by itself, changes a member's unread count.
+- **SC-005**: Zero occurrences of a database change committing while its
+  corresponding system message never reaches the durable event store
+  (verified by design via FR-001a's mechanism, not by chance).
 
 ## Assumptions
 

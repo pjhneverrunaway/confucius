@@ -323,3 +323,89 @@ looked up by session ID later. Piggybacking on the subscribe frame (which
 already has to happen for the client to receive anything over
 `/topic/trials/{trialId}` at all) avoids inventing a separate
 handshake step just for this.
+
+## §12. `SystemMessageRequestProducer`'s direct Kafka produce is a dual-write bug — fixed with a transactional outbox + Debezium CDC
+
+**Decision**: `SystemMessageService.append()` no longer calls Kafka at
+all. It inserts an `OutboxEvent` row (`id`, `trialId`, `payload`,
+`createdAt`) in the *same* `@Transactional` method as the triggering
+business change (e.g. `TrialService.join()`'s `TrialMember` insert and
+`Trial.status` update) — one Postgres transaction, one system, genuinely
+atomic. A Debezium PostgreSQL source connector (running in a new Kafka
+Connect worker, `docker-compose.yml`'s `connect` service) tails
+Postgres's WAL (`wal_level=logical`, a `docker-compose.yml` change) for
+inserts on `outbox_event`, emitting its standard CDC envelope
+(`{before, after, source, op, ts_ms}`) into `confucius.public.outbox_event`
+— *not* using Debezium's built-in Outbox Event Router SMT. A new
+`OutboxRelayProcessor` (another sub-topology inside the same
+`TranscriptTopology`/`KafkaStreams` instance) consumes that raw envelope,
+parses it directly, extracts `after.trialId` and `after.payload`, and
+forwards a record keyed by that `trialId` into
+`transcript-entries-requested` — `TranscriptProcessor` itself needs no
+changes at all; what lands there is byte-for-byte the same JSON it
+already expects.
+
+**Rationale — the actual bug**: `KafkaTemplate.send()` is fire-and-forget
+by default (returns a `Future` immediately, doesn't block for the
+broker's ack). Calling it from inside a `@Transactional` method means: if
+the send fails on a background thread *after* the method already
+returned, the DB transaction commits anyway — the business change
+(e.g. a successful join) persists, but the corresponding system message
+(the one the frontend's "ready" button rendering depends on) silently
+never exists anywhere, with no retry and no way to even detect it
+happened. This is the classic dual-write problem: two independent
+systems (Postgres, Kafka), no shared commit protocol, written to
+sequentially instead of atomically. The outbox pattern resolves it by
+making the *write* side single-system (just Postgres), and pushing all
+of the "did this actually reach Kafka" reliability concern onto a
+separately-operated relay (Debezium) that's specifically designed to
+never lose a change once it's in the WAL — a crash or restart just
+resumes from its last committed replication-slot position, never
+skipping or duplicating.
+
+**Why not Debezium's own Outbox Event Router SMT** (seriously
+considered, not just skipped): Kafka Connect + the Debezium Postgres
+connector are required infrastructure either way — there's no way to do
+Postgres logical-replication CDC without them. Using the built-in SMT
+wouldn't remove any infrastructure; it would only move the
+envelope-unwrapping/re-keying logic from our own code into a Kafka
+Connect configuration block. Per this project's Learning-Value-Driven
+Technical Choices principle, and since we already have an established,
+working Processor-API pattern for exactly this "consume, transform,
+re-key, forward" shape (`TranscriptProcessor`, `NonceEvictionProcessor`),
+writing `OutboxRelayProcessor` ourselves is both more consistent with how
+this project is built and more instructive than configuring someone
+else's black-box transform.
+
+**Why `NonceEvictionRequestProducer` deliberately does NOT get the same
+treatment**: it has the identical dual-write shape (Postgres write, then
+a direct Kafka produce), but losing one is self-healing — see §10:
+`ReadSeqFlushScheduler`/`TrialDisconnectListener`'s next successful flush
+always produces a `NonceEvictionRequested` covering "everything up to
+the *current* `read_seq`," which is a superset of whatever a previously
+lost request would have covered. A lost system message has no such
+later catch-up; a lost nonce-eviction request just means slightly
+delayed cleanup. Different consequences, different treatment —
+documented here explicitly so it doesn't read as an inconsistency later.
+
+**Trade-off accepted**: this adds two extra Kafka hops versus a direct
+produce (Debezium → raw topic → `OutboxRelayProcessor` → the real input
+topic), so slightly more latency before a system message is visible.
+Acceptable given this project's correctness-over-latency priority at its
+current scale (same posture as the rest of 002/003); not something this
+feature optimizes further.
+
+**Replication slot provisioning**: Debezium's Postgres connector is
+configured to auto-create its replication slot and publication on first
+connect (the dev-only `confucius` Postgres user already has sufficient
+privileges in this project's docker-compose setup) — a deliberate choice
+to avoid a separate manual SQL provisioning step, consistent with this
+project's existing simplicity-first dev posture. Worth revisiting if a
+more locked-down database user is ever introduced.
+
+**Connect worker config detail to get right**: `value.converter.schemas.enable=false`
+(plain/schemaless JSON, via Kafka Connect's `JsonConverter`) — otherwise
+Debezium's envelope would arrive double-wrapped
+(`{"schema": {...}, "payload": {before, after, source, op, ts_ms}}`),
+complicating `OutboxRelayProcessor`'s parsing for no benefit here (no
+schema registry is in use in this project).

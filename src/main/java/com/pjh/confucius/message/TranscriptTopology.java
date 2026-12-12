@@ -24,9 +24,16 @@ public class TranscriptTopology {
     public static final String INPUT_TOPIC = "transcript-entries-requested";
     public static final String OUTPUT_TOPIC = "transcript-entries-recorded";
 
+    /** Debezium's default topic naming: {@code <topic.prefix>.<schema>.<table>} (research.md §12). */
+    public static final String OUTBOX_CDC_TOPIC = "confucius.public.outbox_event";
+
     private static final String SOURCE_NODE = "transcript-source";
     private static final String PROCESSOR_NODE = "transcript-processor";
     private static final String SINK_NODE = "transcript-sink";
+
+    private static final String OUTBOX_SOURCE_NODE = "outbox-cdc-source";
+    private static final String OUTBOX_RELAY_NODE = "outbox-relay-processor";
+    private static final String OUTBOX_SINK_NODE = "outbox-relay-sink";
 
     private final ObjectMapper objectMapper;
     private final SimpMessagingTemplate messagingTemplate;
@@ -61,6 +68,20 @@ public class TranscriptTopology {
                 Serdes.UUID().serializer(),
                 TranscriptEntry.serde(objectMapper).serializer(),
                 PROCESSOR_NODE);
+
+        // Independent sub-topology (research.md §12): relays Debezium's raw
+        // outbox CDC envelope into INPUT_TOPIC, which the sub-topology above
+        // sources from — equivalent to two separate Streams apps linked by a
+        // topic, co-located here. No shared state store with the above.
+        topology.addSource(
+                OUTBOX_SOURCE_NODE, Serdes.String().deserializer(), Serdes.String().deserializer(), OUTBOX_CDC_TOPIC);
+        topology.addProcessor(OUTBOX_RELAY_NODE, () -> new OutboxRelayProcessor(objectMapper), OUTBOX_SOURCE_NODE);
+        topology.addSink(
+                OUTBOX_SINK_NODE,
+                INPUT_TOPIC,
+                Serdes.UUID().serializer(),
+                Serdes.String().serializer(),
+                OUTBOX_RELAY_NODE);
         return topology;
     }
 }

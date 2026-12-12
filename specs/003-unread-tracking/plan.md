@@ -134,6 +134,9 @@ and `platform/websocket/` as they already exist:
 
 ```text
 src/main/java/com/pjh/confucius/
+├── outbox/                             # NEW — transactional outbox (research.md §12)
+│   ├── OutboxEvent.java                # id, trialId, payload (pre-serialized JSON), createdAt — written in the SAME @Transactional method as the triggering business change
+│   └── OutboxEventRepository.java      # just needs save()
 ├── readstate/                          # NEW — unread-tracking domain
 │   ├── ReadSeqKey.java                 # (trialId, memberId) composite key for the in-memory cache
 │   ├── ReadSeqCache.java               # ConcurrentHashMap<ReadSeqKey, Long> — the in-memory layer this feature caches writes in before flushing
@@ -147,24 +150,29 @@ src/main/java/com/pjh/confucius/
 │   ├── SystemMessage.java              # DELETED (superseded by message/SystemMessageEntry, already in 002)
 │   └── SystemMessageRepository.java    # DELETED
 ├── message/
-│   ├── SystemMessageRequestProducer.java # NEW — thin KafkaTemplate wrapper publishing SystemMessageRequested to TranscriptTopology.INPUT_TOPIC
+│   ├── SystemMessageRequestProducer.java # MODIFIED (no longer NEW-as-originally-planned) — writes an OutboxEvent row instead of calling Kafka directly; no KafkaTemplate dependency anymore (research.md §12 — fixes the dual-write bug the original version of this file had)
+│   ├── OutboxRelayProcessor.java          # NEW — second source in TranscriptTopology: consumes Debezium's raw confucius.public.outbox_event envelope, parses {after.trialId, after.payload} itself (no Outbox Event Router SMT), forwards into transcript-entries-requested keyed by trialId (research.md §12)
 │   ├── NonceEvictionRequested.java       # NEW — record(trialId, memberId, upToSeq), produced to the new nonce-eviction-requested topic
-│   ├── NonceEvictionRequestProducer.java # NEW — thin KafkaTemplate wrapper publishing NonceEvictionRequested; called by readstate/ReadSeqFlushScheduler and readstate/TrialDisconnectListener
+│   ├── NonceEvictionRequestProducer.java # NEW — thin KafkaTemplate wrapper publishing NonceEvictionRequested; called by readstate/ReadSeqFlushScheduler and readstate/TrialDisconnectListener — deliberately NOT outboxed, see research.md §12's self-healing argument
 │   ├── NonceEvictionProcessor.java       # NEW — separate processor node in the same Topology, connected only to nonceStore (shares it with TranscriptProcessor via co-partitioning); scans and deletes that member's nonce entries with seq <= upToSeq (research.md §10)
-│   ├── TranscriptTopology.java           # MODIFIED — adds the nonce-eviction-requested source + NonceEvictionProcessor node, both connected to the existing nonceStore
-│   └── TranscriptProcessor.java          # MODIFIED — after messageStore.put(), pushes the recorded entry to /topic/trials/{trialId} directly via SimpMessagingTemplate (try/catch-wrapped, failures caught and logged, never propagated — research.md §1/§2), reshaped to the pre-existing wire shape (§3), THEN context.forward()s as before. No nonce-eviction logic added here — that stays isolated in NonceEvictionProcessor.
+│   ├── TranscriptTopology.java           # MODIFIED — now three independent sub-topologies in one Topology: (1) existing transcript-entries-requested -> TranscriptProcessor -> stores + transcript-entries-recorded sink, (2) nonce-eviction-requested -> NonceEvictionProcessor -> nonceStore (shared), (3) NEW: confucius.public.outbox_event -> OutboxRelayProcessor -> sink into transcript-entries-requested (yes, sub-topology (3) sinks into sub-topology (1)'s source topic — a supported pattern, equivalent to two separate Streams apps linked by a topic, just co-located here)
+│   └── TranscriptProcessor.java          # MODIFIED — after messageStore.put(), pushes the recorded entry to /topic/trials/{trialId} directly via SimpMessagingTemplate (try/catch-wrapped, failures caught and logged, never propagated — research.md §1/§2), reshaped to the pre-existing wire shape (§3), THEN context.forward()s as before. No nonce-eviction or outbox-relay logic added here — each stays isolated in its own processor.
 ├── trial/
 │   ├── Trial.java                      # MODIFIED — adds lastSeq field
 │   └── TrialController.java            # MODIFIED — GET /api/trials/{trialId} response includes the requesting member's unreadCount (clamped at 0, see data-model.md)
 ├── member/
 │   └── TrialMember.java                # MODIFIED — adds readSeq field
 └── platform/kafka/
-    └── KafkaStreamsConfig.java         # MODIFIED — adds a KafkaTemplate<UUID, String> producer bean; raises the two existing NewTopic partition counts to 6; adds a third NewTopic bean for nonce-eviction-requested, created at 6 partitions from the start
+    └── KafkaStreamsConfig.java         # MODIFIED — adds a KafkaTemplate<UUID, String> producer bean (now used only by NonceEvictionRequestProducer, not SystemMessageRequestProducer); raises the two existing NewTopic partition counts to 6; adds a third NewTopic bean for nonce-eviction-requested, created at 6 partitions from the start
 
 src/main/resources/
 └── db/changelog/003-unread-tracking/
     ├── 001-drop-system-message-table.sql   # US1 — drops system_message now that nothing writes/reads it
-    └── 002-add-last-seq-and-read-seq.sql   # US2 — trial.last_seq, trial_member.read_seq, both NOT NULL DEFAULT 0
+    ├── 002-add-last-seq-and-read-seq.sql   # US2 — trial.last_seq, trial_member.read_seq, both NOT NULL DEFAULT 0
+    └── 003-outbox-event-table.sql          # US1 (research.md §12) — id, trial_id, payload JSONB, created_at
+
+docker-compose.yml                          # MODIFIED — postgres service gains `command` setting wal_level=logical; NEW connect service (debezium/connect image)
+debezium/outbox-connector.json              # NEW — Debezium Postgres connector config (no Outbox Event Router transform), registered via a one-shot curl service mirroring the existing liquibase service's pattern
 
 src/test/java/com/pjh/confucius/readstate/
 └── (Testcontainers-Kafka + Testcontainers-Postgres integration tests —
@@ -173,16 +181,19 @@ src/test/java/com/pjh/confucius/readstate/
     + disconnect-flush paths against a real TrialMember row; verify a
     NonceEvictionRequested actually removes the targeted nonce entries
     and leaves newer ones alone)
+src/test/java/com/pjh/confucius/message/
+└── OutboxRelayProcessorTest.java        # NEW — TopologyTestDriver test feeding a synthetic Debezium envelope JSON directly, asserting the correctly-reshaped record lands on transcript-entries-requested keyed by trialId (research.md §12)
 ```
 
 **Structure Decision**: Same single Spring Boot/Gradle project,
-package-by-domain, with this feature's own logic isolated in a new
-`readstate/` package — consistent with 001/002's precedent of giving each
-feature's distinct business concern its own package
-(`statement/`, `systemmessage/`, `message/`). No new infrastructure
-sub-package is needed; the one new infra piece (a `KafkaTemplate` bean)
-is small enough to add to the existing `platform/kafka/KafkaStreamsConfig.java`
-rather than justifying a new file.
+package-by-domain, with this feature's own logic isolated in new
+`outbox/` and `readstate/` packages — consistent with 001/002's
+precedent of giving each feature's distinct business concern its own
+package (`statement/`, `systemmessage/`, `message/`). The one new
+piece of *infrastructure* (not Java structure) is a Kafka Connect worker
+running Debezium, added as a new docker-compose service — this is a
+genuine new moving part, unlike the `KafkaTemplate` bean, which stays
+small enough to live in the existing `platform/kafka/KafkaStreamsConfig.java`.
 
 ## Complexity Tracking
 
