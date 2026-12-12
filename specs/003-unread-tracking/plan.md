@@ -139,7 +139,8 @@ src/main/java/com/pjh/confucius/
 │   ├── ReadSeqCache.java               # ConcurrentHashMap<ReadSeqKey, Long> — the in-memory layer this feature caches writes in before flushing
 │   ├── ReadAckController.java          # @MessageMapping STOMP handler: member acknowledges having seen up to seq N -> updates ReadSeqCache (same mechanism for the member's own echoed-back messages as anyone else's — no special-casing, see research.md §7)
 │   ├── ReadSeqFlushScheduler.java      # @Scheduled(fixedRate = 15000) flush of ReadSeqCache -> TrialMember.read_seq (GREATEST-based, idempotent); on an actual advance, also produces a NonceEvictionRequested (research.md §5)
-│   ├── TrialDisconnectListener.java    # @EventListener(SessionDisconnectEvent) -> defensive flush of that one member's cached read_seq; same NonceEvictionRequested production on an actual advance
+│   ├── TrialDisconnectListener.java    # @EventListener(SessionDisconnectEvent) -> looks up the session in SessionTrialMemberRegistry, defensively flushes that one member's cached read_seq; same NonceEvictionRequested production on an actual advance (research.md §11)
+│   ├── SessionTrialMemberRegistry.java # @EventListener(SessionSubscribeEvent) -> records sessionId -> ReadSeqKey from the STOMP SUBSCRIBE frame's native headers, so TrialDisconnectListener can resolve a bare session ID back to (trialId, memberId) (research.md §11)
 │   └── LastSeqUpdateListener.java      # @KafkaListener on transcript-entries-recorded: updates Trial.last_seq only (GREATEST-based) — a genuine cross-system Postgres write, which is exactly why this stays a separate listener rather than living inside TranscriptProcessor (see research.md §1/§4)
 ├── systemmessage/
 │   ├── SystemMessageService.java       # MODIFIED — produces SystemMessageRequested instead of saving a JPA entity
@@ -148,6 +149,7 @@ src/main/java/com/pjh/confucius/
 ├── message/
 │   ├── SystemMessageRequestProducer.java # NEW — thin KafkaTemplate wrapper publishing SystemMessageRequested to TranscriptTopology.INPUT_TOPIC
 │   ├── NonceEvictionRequested.java       # NEW — record(trialId, memberId, upToSeq), produced to the new nonce-eviction-requested topic
+│   ├── NonceEvictionRequestProducer.java # NEW — thin KafkaTemplate wrapper publishing NonceEvictionRequested; called by readstate/ReadSeqFlushScheduler and readstate/TrialDisconnectListener
 │   ├── NonceEvictionProcessor.java       # NEW — separate processor node in the same Topology, connected only to nonceStore (shares it with TranscriptProcessor via co-partitioning); scans and deletes that member's nonce entries with seq <= upToSeq (research.md §10)
 │   ├── TranscriptTopology.java           # MODIFIED — adds the nonce-eviction-requested source + NonceEvictionProcessor node, both connected to the existing nonceStore
 │   └── TranscriptProcessor.java          # MODIFIED — after messageStore.put(), pushes the recorded entry to /topic/trials/{trialId} directly via SimpMessagingTemplate (try/catch-wrapped, failures caught and logged, never propagated — research.md §1/§2), reshaped to the pre-existing wire shape (§3), THEN context.forward()s as before. No nonce-eviction logic added here — that stays isolated in NonceEvictionProcessor.
@@ -161,8 +163,8 @@ src/main/java/com/pjh/confucius/
 
 src/main/resources/
 └── db/changelog/003-unread-tracking/
-    ├── 001-add-last-seq-and-read-seq.sql   # trial.last_seq, trial_member.read_seq, both NOT NULL DEFAULT 0
-    └── 002-drop-system-message-table.sql   # drops system_message now that nothing writes/reads it
+    ├── 001-drop-system-message-table.sql   # US1 — drops system_message now that nothing writes/reads it
+    └── 002-add-last-seq-and-read-seq.sql   # US2 — trial.last_seq, trial_member.read_seq, both NOT NULL DEFAULT 0
 
 src/test/java/com/pjh/confucius/readstate/
 └── (Testcontainers-Kafka + Testcontainers-Postgres integration tests —

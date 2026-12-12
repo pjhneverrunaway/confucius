@@ -6,7 +6,7 @@ Maps spec.md's **Trial transcript position**.
 
 | Field | Type | Notes |
 |---|---|---|
-| `lastSeq` | `long` | New column `last_seq BIGINT NOT NULL DEFAULT 0`. The highest `seq` ever recorded for this trial across both `SystemMessageEntry` and `ChatMessageEntry` (one shared seq space, per 002's `TranscriptKey`) — never decreases. Updated only via `TranscriptRecordedListener`'s idempotent `GREATEST(last_seq, :incomingSeq)` write; never written anywhere else. |
+| `lastSeq` | `long` | New column `last_seq BIGINT NOT NULL DEFAULT 0`. The highest `seq` ever recorded for this trial across both `SystemMessageEntry` and `ChatMessageEntry` (one shared seq space, per 002's `TranscriptKey`) — never decreases. Updated only via `LastSeqUpdateListener`'s idempotent `GREATEST(last_seq, :incomingSeq)` write; never written anywhere else. |
 
 No change to `Trial.status`, `issueTitle`, `inviteToken`, `createdAt`, or
 the state machine — this feature adds a column, not a transition.

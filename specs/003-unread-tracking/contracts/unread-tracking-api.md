@@ -57,7 +57,8 @@ correctness mechanism this feature depends on.
 ## `/topic/trials/{trialId}` — wire shape unchanged
 
 Existing subscribers see no change. Per research.md §3, the payload
-pushed by `TranscriptRecordedListener` matches the field shape
+pushed by `TranscriptProcessor` (directly, after `messageStore.put()` —
+see research.md §1) matches the field shape
 `SystemMessageService` already pushed directly (`trialId`, `seq`, `type`,
 `payload`, `createdAt`) — the storage mechanism moved, the contract
 didn't.

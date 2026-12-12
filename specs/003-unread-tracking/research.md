@@ -260,14 +260,27 @@ Processor API pattern — this keeps `TranscriptProcessor` itself
 completely unchanged, isolating all of this feature's added complexity
 into one new, single-purpose class.
 
-A linear scan over one member's nonce entries (rather than a
-seq-indexed lookup) is deliberately not optimized further: the number of
-not-yet-evicted nonces for a member is bounded by how many messages they
-sent between flush intervals — a handful at this project's scale — so
-the scan cost is negligible. A `(trialId, memberId, seq) -> nonce`
-reverse-index store was considered and rejected as premature
-optimization for a cost that doesn't materialize at this scale; revisit
-only if real measurement ever shows otherwise.
+The scan is scoped to just this `(trialId, memberId)`, not the whole
+store, using a bounded `nonceStore.range(from, to)` — not `.all()`.
+`NonceKey.toBytes()` already encodes `(trialId, memberId)` as a fixed
+32-byte prefix before the variable-length nonce, so
+`from = new NonceKey(trialId, memberId, "")` (serializes to exactly
+that 32-byte prefix, an inclusive lower bound — any real key with this
+prefix plus a nonce suffix compares greater) and
+`to = new NonceKey(trialId, new UUID(memberId.getMostSignificantBits(), memberId.getLeastSignificantBits() + 1), "")`
+(the same prefix with `memberId`'s low bits incremented by one, an
+exclusive upper bound no real key with the original `memberId` can ever
+reach, regardless of nonce suffix) together bound exactly this member's
+entries via ordinary byte-lexicographic RocksDB range semantics — the
+same technique `TranscriptKey.rangeStart`/`rangeEnd` already uses for
+`messageStore`, just adapted for a variable-length (not fixed-width)
+suffix. Still not seq-indexed within that range — deletion still checks
+each entry's stored seq against `upToSeq` one at a time — but the range
+itself is now bounded to a handful of entries, not every nonce on the
+task's partition. A `(trialId, memberId, seq) -> nonce` reverse-index
+store was considered and rejected as premature optimization for a cost
+that doesn't materialize at this scale; revisit only if real measurement
+ever shows otherwise.
 
 **Alternatives considered and rejected**:
 - **Move `nonceStore` to a plain in-memory cache** (outside Kafka
@@ -289,3 +302,24 @@ only if real measurement ever shows otherwise.
   that comes with it. Not justified at this project's current scale (see
   above); a reasonable revisit if nonce volume per flush interval ever
   becomes large enough to matter.
+
+## §11. `TrialDisconnectListener` needs to know *which* trial+member
+disconnected — `SessionDisconnectEvent` only carries a session ID
+
+**Decision**: A small `readstate/SessionTrialMemberRegistry`
+(`ConcurrentHashMap<String sessionId, ReadSeqKey>`), populated by a
+`@EventListener(SessionSubscribeEvent.class)` that reads `trialId` and
+`memberId` from the STOMP `SUBSCRIBE` frame's native headers when a
+client subscribes to `/topic/trials/{trialId}` (the client already knows
+both values at that point — they're required to have joined the trial to
+subscribe at all). `TrialDisconnectListener` looks up (and removes) the
+entry for the disconnecting session's ID; if there's no entry (the
+session disconnected before ever subscribing), there's nothing to flush.
+
+**Rationale**: `SessionDisconnectEvent.getSessionId()` is the only
+identifying information Spring gives us for free; everything else has to
+be captured at an earlier point in that same session's lifecycle and
+looked up by session ID later. Piggybacking on the subscribe frame (which
+already has to happen for the client to receive anything over
+`/topic/trials/{trialId}` at all) avoids inventing a separate
+handshake step just for this.
