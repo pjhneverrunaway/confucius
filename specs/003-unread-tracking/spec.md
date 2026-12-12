@@ -134,9 +134,10 @@ explicitly acknowledge having seen it.
   trial, how many recorded events that member has not yet acknowledged.
 - **FR-006**: System MUST allow a member to acknowledge having seen events
   up to the most recent one, at any time.
-- **FR-007**: System MUST count a member's own newly produced event as
-  already acknowledged by them, without requiring a separate explicit
-  acknowledgment action for it.
+- **FR-007**: System MUST ensure a member's own newly produced event does
+  not remain counted as unread for them once their own client has
+  confirmed it was successfully recorded — via the same acknowledgment
+  mechanism used for any other event, not a special case.
 - **FR-008**: System's handling of acknowledgment MUST NOT depend on a
   member's connection remaining continuously open — a connection dropping
   and later re-establishing MUST NOT, by itself, change what is or isn't
