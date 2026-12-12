@@ -2,8 +2,8 @@ package com.pjh.confucius.trial;
 
 import com.pjh.confucius.member.TrialMember;
 import com.pjh.confucius.member.TrialMemberRepository;
-import com.pjh.confucius.systemmessage.SystemMessage;
 import com.pjh.confucius.systemmessage.SystemMessageService;
+import com.pjh.confucius.systemmessage.SystemMessageType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +32,7 @@ public class TrialService {
         rejectIfAlreadyOngoing(memberId);
         Trial trial = trialRepository.save(Trial.create(issueTitle, UUID.randomUUID().toString()));
         TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial, memberId, creatorNickname));
-        systemMessageService.append(trial.getId(), SystemMessage.Type.MEMBER_JOINED,
+        systemMessageService.append(trial.getId(), SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", creator.getMemberId(), "role", creator.getRole()));
         return trial;
     }
@@ -47,7 +47,7 @@ public class TrialService {
         }
         TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trial, memberId, inviteeNickname));
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
-        systemMessageService.append(trialId, SystemMessage.Type.MEMBER_JOINED,
+        systemMessageService.append(trialId, SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", invitee.getMemberId(), "role", invitee.getRole()));
         return invitee;
     }
@@ -72,12 +72,12 @@ public class TrialService {
                 .findFirst()
                 .orElseThrow(TrialNotFoundException::new);
         member.setReadyAt(Instant.now());
-        systemMessageService.append(trialId, SystemMessage.Type.MEMBER_READY, Map.of("memberId", memberId));
+        systemMessageService.append(trialId, SystemMessageType.MEMBER_READY, Map.of("memberId", memberId));
 
         boolean allReady = members.size() == 2 && members.stream().allMatch(m -> m.getReadyAt() != null);
         if (allReady) {
             trial.setStatus(Trial.Status.STATEMENTS_PENDING);
-            systemMessageService.append(trialId, SystemMessage.Type.TRIAL_STARTED, Map.of());
+            systemMessageService.append(trialId, SystemMessageType.TRIAL_STARTED, Map.of());
         }
         return member;
     }
@@ -85,7 +85,8 @@ public class TrialService {
     /**
      * Cancel is only valid while WAITING_FOR_SECOND_MEMBER (data-model.md
      * Trial Cancel note) — hard-deletes the row, cascading via FK to its
-     * TrialMember and SystemMessage rows.
+     * TrialMember rows (system messages live in the Kafka Streams
+     * transcript store now, not a Postgres FK — 003-unread-tracking).
      */
     @Transactional
     public void cancel(UUID trialId) {

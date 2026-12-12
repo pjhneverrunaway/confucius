@@ -2,6 +2,7 @@ package com.pjh.confucius.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +25,7 @@ import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.processor.StateRestoreListener;
 import org.junit.jupiter.api.Test;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -138,7 +140,7 @@ class TranscriptRestartIT {
             List<TranscriptEntry> restoredHistory = secondReader.readHistory(trialId);
             assertThat(restoredHistory.stream().map(TranscriptEntry::seq).toList()).containsExactly(1L, 2L);
             assertThat(((SystemMessageEntry) restoredHistory.get(0)).type()).isEqualTo(
-                    com.pjh.confucius.systemmessage.SystemMessage.Type.MEMBER_JOINED);
+                    com.pjh.confucius.systemmessage.SystemMessageType.MEMBER_JOINED);
             assertThat(((ChatMessageEntry) restoredHistory.get(1)).content()).isEqualTo("before restart");
         } finally {
             secondRun.close(Duration.ofSeconds(10));
@@ -152,7 +154,7 @@ class TranscriptRestartIT {
     }
 
     private KafkaStreams buildStreams(ObjectMapper objectMapper, String applicationId, java.nio.file.Path stateDir) {
-        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper);
+        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper, mock(SimpMessagingTemplate.class));
         Map<String, Object> props = new HashMap<>();
         props.put(StreamsConfig.APPLICATION_ID_CONFIG, applicationId);
         props.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());

@@ -1,11 +1,15 @@
 package com.pjh.confucius.message;
 
+import com.pjh.confucius.systemmessage.SystemMessageType;
 import java.time.Instant;
 import java.util.UUID;
 import org.apache.kafka.streams.processor.api.Processor;
 import org.apache.kafka.streams.processor.api.ProcessorContext;
 import org.apache.kafka.streams.processor.api.Record;
 import org.apache.kafka.streams.state.KeyValueStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -17,18 +21,34 @@ import tools.jackson.databind.ObjectMapper;
  */
 public class TranscriptProcessor implements Processor<UUID, String, UUID, TranscriptEntry> {
 
+    private static final Logger log = LoggerFactory.getLogger(TranscriptProcessor.class);
+
     public static final String MESSAGE_STORE_NAME = "messageStore";
     public static final String NONCE_STORE_NAME = "nonceStore";
 
+    /**
+     * Pre-002 wire shape, preserved so existing subscribers see no change
+     * (003-unread-tracking research.md §3). Package-private, not private
+     * — asserted on directly by tests in this package (e.g.
+     * TranscriptProcessorPushIT).
+     */
+    record SystemMessagePush(UUID trialId, long seq, SystemMessageType type, String payload, Instant createdAt) {
+    }
+
+    record ChatMessagePush(UUID trialId, long seq, UUID memberId, String content, Instant createdAt) {
+    }
+
     private final ObjectMapper objectMapper;
+    private final SimpMessagingTemplate messagingTemplate;
     private final SeqCache seqCache = new SeqCache();
 
     private ProcessorContext<UUID, TranscriptEntry> context;
     private KeyValueStore<TranscriptKey, TranscriptEntry> messageStore;
     private KeyValueStore<NonceKey, Long> nonceStore;
 
-    public TranscriptProcessor(ObjectMapper objectMapper) {
+    public TranscriptProcessor(ObjectMapper objectMapper, SimpMessagingTemplate messagingTemplate) {
         this.objectMapper = objectMapper;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Override
@@ -56,6 +76,8 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
         SystemMessageEntry entry = new SystemMessageEntry(
                 trialId, seq, requested.type(), objectMapper.writeValueAsString(requested.payload()), Instant.now());
         messageStore.put(new TranscriptKey(trialId, seq), entry);
+        pushSafely(trialId,
+                new SystemMessagePush(entry.trialId(), entry.seq(), entry.type(), entry.payload(), entry.recordedAt()));
         context.forward(record.withValue((TranscriptEntry) entry));
     }
 
@@ -83,6 +105,8 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
                     new ChatMessageEntry(trialId, seq, requested.memberId(), requested.content(), Instant.now());
             messageStore.put(new TranscriptKey(trialId, seq), entry);
             nonceStore.put(nonceKey, seq);
+            pushSafely(trialId,
+                    new ChatMessagePush(entry.trialId(), entry.seq(), entry.memberId(), entry.content(), entry.recordedAt()));
             context.forward(record.withValue((TranscriptEntry) entry));
             return;
         }
@@ -90,6 +114,13 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
         TranscriptKey existingKey = new TranscriptKey(trialId, existingSeq);
         TranscriptEntry existingEntry = messageStore.get(existingKey);
         if (existingEntry != null) {
+            ChatMessageEntry existingChatEntry = (ChatMessageEntry) existingEntry;
+            pushSafely(trialId, new ChatMessagePush(
+                    existingChatEntry.trialId(),
+                    existingChatEntry.seq(),
+                    existingChatEntry.memberId(),
+                    existingChatEntry.content(),
+                    existingChatEntry.recordedAt()));
             context.forward(record.withValue(existingEntry));
             return;
         }
@@ -97,6 +128,25 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
         ChatMessageEntry repaired = new ChatMessageEntry(
                 trialId, existingSeq, requested.memberId(), requested.content(), Instant.now());
         messageStore.put(existingKey, repaired);
+        pushSafely(trialId, new ChatMessagePush(
+                repaired.trialId(), repaired.seq(), repaired.memberId(), repaired.content(), repaired.recordedAt()));
         context.forward(record.withValue((TranscriptEntry) repaired));
+    }
+
+    /**
+     * Same-server locality means this is a local, same-JVM method call to
+     * an already-open session — no second Kafka hop, no external system
+     * (003-unread-tracking research.md §1). Any failure is caught and
+     * logged here, never propagated: it must never reach Kafka Streams'
+     * LogAndFailProcessingExceptionHandler, since a WebSocket hiccup has
+     * nothing to do with the durability guarantee that handler protects
+     * (research.md §2).
+     */
+    private void pushSafely(UUID trialId, Object pushPayload) {
+        try {
+            messagingTemplate.convertAndSend("/topic/trials/" + trialId, pushPayload);
+        } catch (RuntimeException e) {
+            log.warn("Failed to push transcript entry to /topic/trials/{} - will be seen as unread instead", trialId, e);
+        }
     }
 }

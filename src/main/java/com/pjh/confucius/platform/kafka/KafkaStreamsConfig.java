@@ -3,7 +3,11 @@ package com.pjh.confucius.platform.kafka;
 import com.pjh.confucius.message.TranscriptTopology;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.serialization.UUIDSerializer;
 import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.Topology;
@@ -12,6 +16,9 @@ import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
 
 /**
  * Infrastructure only (research.md §6 of 001-trial-lifecycle) — turns the
@@ -40,14 +47,39 @@ import org.springframework.context.event.EventListener;
 @Configuration
 public class KafkaStreamsConfig {
 
+    /**
+     * 6 partitions, not 1 — raised now while neither topic carries any
+     * production data, since resizing later risks a given trialId's
+     * future events landing on a different partition than its past ones
+     * (003-unread-tracking research.md §8). Headroom for this project's
+     * eventual multi-instance future; a single instance simply owns all
+     * 6 partitions' tasks today, same as it owns the 1 it has now.
+     */
     @Bean
     public NewTopic transcriptEntriesRequestedTopic() {
-        return new NewTopic(TranscriptTopology.INPUT_TOPIC, 1, (short) 1);
+        return new NewTopic(TranscriptTopology.INPUT_TOPIC, 6, (short) 1);
     }
 
     @Bean
     public NewTopic transcriptEntriesRecordedTopic() {
-        return new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 1, (short) 1);
+        return new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 6, (short) 1);
+    }
+
+    /**
+     * Keyed with {@link UUIDSerializer} to match {@code TranscriptTopology}'s
+     * topics, whose keys are always a trialId (003-unread-tracking plan.md
+     * Project Structure). Used by {@code SystemMessageRequestProducer} and
+     * {@code NonceEvictionRequestProducer} to produce into those topics
+     * from outside the Streams topology itself.
+     */
+    @Bean
+    public KafkaTemplate<UUID, String> transcriptKafkaTemplate(KafkaProperties kafkaProperties) {
+        Map<String, Object> props = new HashMap<>();
+        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
+        props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, UUIDSerializer.class);
+        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        ProducerFactory<UUID, String> producerFactory = new DefaultKafkaProducerFactory<>(props);
+        return new KafkaTemplate<>(producerFactory);
     }
 
     @Bean

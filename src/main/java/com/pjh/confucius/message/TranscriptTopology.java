@@ -5,6 +5,7 @@ import org.apache.kafka.streams.Topology;
 import org.apache.kafka.streams.state.KeyValueStore;
 import org.apache.kafka.streams.state.StoreBuilder;
 import org.apache.kafka.streams.state.Stores;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,9 +29,11 @@ public class TranscriptTopology {
     private static final String SINK_NODE = "transcript-sink";
 
     private final ObjectMapper objectMapper;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public TranscriptTopology(ObjectMapper objectMapper) {
+    public TranscriptTopology(ObjectMapper objectMapper, SimpMessagingTemplate messagingTemplate) {
         this.objectMapper = objectMapper;
+        this.messagingTemplate = messagingTemplate;
     }
 
     public Topology build() {
@@ -46,7 +49,8 @@ public class TranscriptTopology {
 
         Topology topology = new Topology();
         topology.addSource(SOURCE_NODE, Serdes.UUID().deserializer(), Serdes.String().deserializer(), INPUT_TOPIC);
-        topology.addProcessor(PROCESSOR_NODE, () -> new TranscriptProcessor(objectMapper), SOURCE_NODE);
+        topology.addProcessor(
+                PROCESSOR_NODE, () -> new TranscriptProcessor(objectMapper, messagingTemplate), SOURCE_NODE);
         topology.addStateStore(messageStoreBuilder);
         topology.addStateStore(nonceStoreBuilder);
         topology.connectProcessorAndStateStores(

@@ -1,6 +1,7 @@
 package com.pjh.confucius.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.util.Properties;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import org.apache.kafka.streams.state.KeyValueStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -35,7 +37,8 @@ class TranscriptProcessorTest {
         props.put(StreamsConfig.APPLICATION_ID_CONFIG, "transcript-processor-test");
         props.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "dummy:1234");
 
-        driver = new TopologyTestDriver(new TranscriptTopology(objectMapper).build(), props);
+        driver = new TopologyTestDriver(
+                new TranscriptTopology(objectMapper, mock(SimpMessagingTemplate.class)).build(), props);
         inputTopic = driver.createInputTopic(
                 TranscriptTopology.INPUT_TOPIC, Serdes.UUID().serializer(), Serdes.String().serializer());
         outputTopic = driver.createOutputTopic(

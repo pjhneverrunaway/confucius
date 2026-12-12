@@ -26,14 +26,14 @@ description: "Task list for Unread Tracking implementation"
 
 **Purpose**: Shared Kafka infrastructure both user stories depend on.
 
-- [ ] T001 Raise `transcript-entries-requested` and
+- [X] T001 Raise `transcript-entries-requested` and
   `transcript-entries-recorded`'s `NewTopic` partition counts from 1 to 6
   in `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java`
   (research.md §8 — must happen now, before either topic carries
   production data; Kafka's `hash(key) % numPartitions` partitioner would
   otherwise risk reassigning an existing trial's events to a different
   partition on a later resize)
-- [ ] T002 Add a `KafkaTemplate<UUID, String>` producer bean in
+- [X] T002 Add a `KafkaTemplate<UUID, String>` producer bean in
   `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java`,
   configured with `UUIDSerializer` for the key (matching
   `TranscriptTopology.INPUT_TOPIC`'s key type) and `StringSerializer` for
@@ -60,7 +60,7 @@ restart (spec.md US1).
 
 ### Tests for User Story 1
 
-- [ ] T003 [P] [US1] Testcontainers-Kafka integration test in
+- [X] T003 [P] [US1] Testcontainers-Kafka integration test in
   `src/test/java/com/pjh/confucius/message/TranscriptProcessorPushIT.java`:
   produce a `SystemMessageRequested` via a real `KafkaTemplate`, verify
   (a) the recorded entry is pushed to `/topic/trials/{trialId}` reshaped
@@ -72,13 +72,13 @@ restart (spec.md US1).
 
 ### Implementation for User Story 1
 
-- [ ] T004 [P] [US1] Create `SystemMessageRequestProducer` in
+- [X] T004 [P] [US1] Create `SystemMessageRequestProducer` in
   `src/main/java/com/pjh/confucius/message/SystemMessageRequestProducer.java`:
   wraps the `KafkaTemplate<UUID, String>` from T002, JSON-serializes a
   `SystemMessageRequested` (already exists, from 002) and publishes it
   keyed by `trialId` to `TranscriptTopology.INPUT_TOPIC` (depends on:
   T002)
-- [ ] T005 [US1] Modify
+- [X] T005 [US1] Modify
   `src/main/java/com/pjh/confucius/message/TranscriptProcessor.java`:
   inject a `SimpMessagingTemplate` via the constructor; in both
   `processSystemMessageRequested` and `processChatMessageRequested`
@@ -89,11 +89,11 @@ restart (spec.md US1).
   exception is logged and never propagated — never allowed to reach
   Kafka Streams' `LogAndFailProcessingExceptionHandler` (research.md §1,
   §2, §3)
-- [ ] T006 [US1] Modify
+- [X] T006 [US1] Modify
   `src/main/java/com/pjh/confucius/message/TranscriptTopology.java`'s
   processor supplier to pass a `SimpMessagingTemplate` into each new
   `TranscriptProcessor` instance it creates (depends on: T005)
-- [ ] T007 [US1] Modify
+- [X] T007 [US1] Modify
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageService.java`'s
   `append(UUID trialId, SystemMessage.Type type, Map<String, Object> payload)`:
   replace the `systemMessageRepository.save(...)` +
@@ -102,12 +102,12 @@ restart (spec.md US1).
   `TrialService`/`StatementService` call sites don't change; adjust the
   return type since there's no JPA entity to hand back (research.md §9)
   (depends on: T004)
-- [ ] T008 [US1] Delete
+- [X] T008 [US1] Delete
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessage.java` and
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageRepository.java`
   (superseded by `message/SystemMessageEntry`, already in 002 — see
   data-model.md "Removed: SystemMessage") (depends on: T007)
-- [ ] T009 [US1] Write the Liquibase changeset dropping the
+- [X] T009 [US1] Write the Liquibase changeset dropping the
   `system_message` table in
   `src/main/resources/db/changelog/003-unread-tracking/001-drop-system-message-table.sql`,
   and add its `include` to `db.changelog-master.yaml` (depends on: T008)

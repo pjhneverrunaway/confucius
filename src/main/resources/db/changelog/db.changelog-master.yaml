@@ -8,3 +8,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/001-trial-lifecycle/003-us2-statement-table.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/003-unread-tracking/001-drop-system-message-table.sql
+      relativeToChangelogFile: false

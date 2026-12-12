@@ -2,6 +2,7 @@ package com.pjh.confucius.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -81,16 +83,16 @@ class TranscriptTopologyIT {
         List<TranscriptEntry> history = reader.readHistory(trialId);
         assertThat(history.stream().map(TranscriptEntry::seq).toList()).containsExactly(1L, 2L, 3L, 4L, 5L);
         assertThat(((SystemMessageEntry) history.get(0)).type()).isEqualTo(
-                com.pjh.confucius.systemmessage.SystemMessage.Type.MEMBER_JOINED);
+                com.pjh.confucius.systemmessage.SystemMessageType.MEMBER_JOINED);
         assertThat(((ChatMessageEntry) history.get(1)).content()).isEqualTo("hi from A");
         assertThat(((ChatMessageEntry) history.get(2)).content()).isEqualTo("hi from B");
         assertThat(((SystemMessageEntry) history.get(3)).type()).isEqualTo(
-                com.pjh.confucius.systemmessage.SystemMessage.Type.MEMBER_READY);
+                com.pjh.confucius.systemmessage.SystemMessageType.MEMBER_READY);
         assertThat(((ChatMessageEntry) history.get(4)).content()).isEqualTo("second from A");
     }
 
     private KafkaStreams startStreams(ObjectMapper objectMapper, String applicationId) {
-        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper);
+        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper, mock(SimpMessagingTemplate.class));
         Map<String, Object> props = new HashMap<>();
         props.put(StreamsConfig.APPLICATION_ID_CONFIG, applicationId);
         props.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
