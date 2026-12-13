@@ -2,6 +2,7 @@ package com.pjh.confucius.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,6 +14,9 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,6 +28,7 @@ import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.processor.StateRestoreListener;
 import org.junit.jupiter.api.Test;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -46,11 +51,12 @@ class TranscriptRestartIT {
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.1");
 
     @Test
-    void historySurvivesRestartAndRestoringReadsFailClearly() throws IOException, InterruptedException {
+    void historySurvivesRestartAndRestoringReadsFailClearly() throws Exception {
         ObjectMapper objectMapper = new ObjectMapper();
         String applicationId = "transcript-restart-it-" + UUID.randomUUID();
         UUID trialId = UUID.randomUUID();
         UUID memberId = UUID.randomUUID();
+        createTopics();
 
         // Kafka Streams stores state data both on local disk and in Kafka changelog topics.
         // First, we run the Streams application using a temporary state directory and then close it.
@@ -138,7 +144,7 @@ class TranscriptRestartIT {
             List<TranscriptEntry> restoredHistory = secondReader.readHistory(trialId);
             assertThat(restoredHistory.stream().map(TranscriptEntry::seq).toList()).containsExactly(1L, 2L);
             assertThat(((SystemMessageEntry) restoredHistory.get(0)).type()).isEqualTo(
-                    com.pjh.confucius.systemmessage.SystemMessage.Type.MEMBER_JOINED);
+                    com.pjh.confucius.systemmessage.SystemMessageType.MEMBER_JOINED);
             assertThat(((ChatMessageEntry) restoredHistory.get(1)).content()).isEqualTo("before restart");
         } finally {
             secondRun.close(Duration.ofSeconds(10));
@@ -152,7 +158,7 @@ class TranscriptRestartIT {
     }
 
     private KafkaStreams buildStreams(ObjectMapper objectMapper, String applicationId, java.nio.file.Path stateDir) {
-        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper);
+        TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper, mock(SimpMessagingTemplate.class));
         Map<String, Object> props = new HashMap<>();
         props.put(StreamsConfig.APPLICATION_ID_CONFIG, applicationId);
         props.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
@@ -172,5 +178,27 @@ class TranscriptRestartIT {
     private void send(KafkaProducer<UUID, String> producer, UUID trialId, String json) {
         producer.send(new ProducerRecord<>(TranscriptTopology.INPUT_TOPIC, trialId, json));
         producer.flush();
+    }
+
+    /**
+     * Kafka Streams' internal consumer explicitly disables consumer-side
+     * auto-topic-creation — OUTBOX_CDC_TOPIC/NONCE_EVICTION_TOPIC are pure
+     * source topics nothing in this test ever produces to, so they need
+     * creating explicitly (matching KafkaStreamsConfig's production
+     * NewTopic beans), unlike INPUT_TOPIC/OUTPUT_TOPIC which happen to
+     * get producer-side auto-created via this test's own producer/sink.
+     */
+    private void createTopics() throws Exception {
+        Map<String, Object> adminProps = new HashMap<>();
+        adminProps.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+        try (Admin admin = Admin.create(adminProps)) {
+            admin.createTopics(List.of(
+                            new NewTopic(TranscriptTopology.INPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTBOX_CDC_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.NONCE_EVICTION_TOPIC, 1, (short) 1)))
+                    .all()
+                    .get();
+        }
     }
 }

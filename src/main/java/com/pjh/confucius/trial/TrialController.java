@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** contracts/api.md — REST surface for trial create/join/cancel + state fetch. */
@@ -56,7 +57,8 @@ public class TrialController {
             String issueTitle,
             Trial.Status status,
             List<MemberView> members,
-            List<StatementView> statements) {
+            List<StatementView> statements,
+            long unreadCount) {
     }
 
     public record ReadyRequest(UUID memberId) {
@@ -101,10 +103,16 @@ public class TrialController {
         return ResponseEntity.ok(new SubmitStatementResponse(result.revealed(), result.statements()));
     }
 
+    /** contracts/unread-tracking-api.md — memberId is required since unreadCount is per-member. */
     @GetMapping("/{trialId}")
-    public ResponseEntity<TrialStateResponse> get(@PathVariable UUID trialId) {
+    public ResponseEntity<TrialStateResponse> get(@PathVariable UUID trialId, @RequestParam UUID memberId) {
         Trial trial = trialService.findOrThrow(trialId);
-        List<MemberView> members = trialMemberRepository.findByTrialId(trialId).stream()
+        List<TrialMember> trialMembers = trialMemberRepository.findByTrialId(trialId);
+        TrialMember requestingMember = trialMembers.stream()
+                .filter(m -> m.getMemberId().equals(memberId))
+                .findFirst()
+                .orElseThrow(TrialNotFoundException::new);
+        List<MemberView> members = trialMembers.stream()
                 .map(member -> new MemberView(member.getMemberId(), member.getNickname(), member.getRole()))
                 .toList();
         List<StatementView> statements = trial.getStatus() == Trial.Status.REVEALED
@@ -112,8 +120,9 @@ public class TrialController {
                         .map(s -> new StatementView(s.getMemberId(), s.getContent()))
                         .toList()
                 : List.of();
-        return ResponseEntity.ok(
-                new TrialStateResponse(trial.getId(), trial.getIssueTitle(), trial.getStatus(), members, statements));
+        long unreadCount = Math.max(0, trial.getLastSeq() - requestingMember.getReadSeq());
+        return ResponseEntity.ok(new TrialStateResponse(
+                trial.getId(), trial.getIssueTitle(), trial.getStatus(), members, statements, unreadCount));
     }
 
     @ExceptionHandler(TrialNotFoundException.class)

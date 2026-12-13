@@ -1,45 +1,38 @@
 package com.pjh.confucius.systemmessage;
 
-import com.pjh.confucius.trial.TrialNotFoundException;
-import com.pjh.confucius.trial.TrialRepository;
+import com.pjh.confucius.message.SystemMessageRequestProducer;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.ObjectMapper;
 
+/**
+ * Writes an outbox row (via SystemMessageRequestProducer) instead of
+ * producing to Kafka or writing to Postgres directly
+ * (003-unread-tracking research.md §9, §12) — a Debezium CDC connector
+ * relays it to the shared transcript store asynchronously; seq
+ * assignment, storage, and the real-time push all happen inside
+ * TranscriptProcessor once it arrives there.
+ *
+ * <p>Propagation.MANDATORY: this method's whole correctness guarantee
+ * depends on running inside the caller's own @Transactional business
+ * method, so the outbox write commits atomically with whatever change
+ * triggered it (e.g. TrialService.join()'s TrialMember insert). Calling
+ * this with no active transaction would silently reintroduce the exact
+ * dual-write bug this design fixes — failing loudly here instead.
+ */
 @Service
 public class SystemMessageService {
 
-    private final SystemMessageRepository systemMessageRepository;
-    private final TrialRepository trialRepository;
-    private final SimpMessagingTemplate messagingTemplate;
-    private final ObjectMapper objectMapper;
+    private final SystemMessageRequestProducer producer;
 
-    public SystemMessageService(
-            SystemMessageRepository systemMessageRepository,
-            TrialRepository trialRepository,
-            SimpMessagingTemplate messagingTemplate,
-            ObjectMapper objectMapper) {
-        this.systemMessageRepository = systemMessageRepository;
-        this.trialRepository = trialRepository;
-        this.messagingTemplate = messagingTemplate;
-        this.objectMapper = objectMapper;
+    public SystemMessageService(SystemMessageRequestProducer producer) {
+        this.producer = producer;
     }
 
-    /**
-     * Locks the Trial row first so seq assignment for this trialId is
-     * serialized against any concurrent append, regardless of whether the
-     * caller already holds that lock (data-model.md SystemMessage.seq).
-     */
-    @Transactional
-    public SystemMessage append(UUID trialId, SystemMessage.Type type, Map<String, Object> payload) {
-        trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
-        long nextSeq = systemMessageRepository.findMaxSeqByTrialId(trialId).orElse(0L) + 1;
-        SystemMessage message = systemMessageRepository.save(
-                SystemMessage.create(trialId, nextSeq, type, objectMapper.writeValueAsString(payload)));
-        messagingTemplate.convertAndSend("/topic/trials/" + trialId, message);
-        return message;
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void append(UUID trialId, SystemMessageType type, Map<String, Object> payload) {
+        producer.publish(trialId, type, payload);
     }
 }

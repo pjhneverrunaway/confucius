@@ -1,0 +1,14 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "confucius",
+  "database.password": "confucius",
+  "database.dbname": "confucius",
+  "topic.prefix": "confucius",
+  "table.include.list": "public.outbox_event",
+  "plugin.name": "pgoutput",
+  "slot.name": "confucius_outbox_slot",
+  "publication.autocreate.mode": "filtered",
+  "message.key.columns": "public.outbox_event:trial_id"
+}
