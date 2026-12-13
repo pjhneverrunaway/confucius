@@ -87,6 +87,17 @@ public class KafkaStreamsConfig {
     }
 
     /**
+     * 6 partitions, matching the other transcript topics for
+     * co-partitioning — NonceEvictionProcessor only shares nonceStore
+     * with TranscriptProcessor for a given trialId if both land in the
+     * same Streams task (003-unread-tracking research.md §8, §10).
+     */
+    @Bean
+    public NewTopic nonceEvictionRequestedTopic() {
+        return new NewTopic(TranscriptTopology.NONCE_EVICTION_TOPIC, 6, (short) 1);
+    }
+
+    /**
      * Keyed with {@link UUIDSerializer} to match {@code TranscriptTopology}'s
      * topics, whose keys are always a trialId (003-unread-tracking plan.md
      * Project Structure). Used by {@code SystemMessageRequestProducer} and

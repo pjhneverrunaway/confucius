@@ -9,6 +9,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -47,7 +50,7 @@ class TranscriptTopologyIT {
     }
 
     @Test
-    void interleavedRequestsForSameTrialStayInSendOrder() {
+    void interleavedRequestsForSameTrialStayInSendOrder() throws Exception {
         ObjectMapper objectMapper = new ObjectMapper();
         kafkaStreams = startStreams(objectMapper, "transcript-topology-it-" + UUID.randomUUID());
         TranscriptReader reader = new TranscriptReader(kafkaStreams);
@@ -91,7 +94,8 @@ class TranscriptTopologyIT {
         assertThat(((ChatMessageEntry) history.get(4)).content()).isEqualTo("second from A");
     }
 
-    private KafkaStreams startStreams(ObjectMapper objectMapper, String applicationId) {
+    private KafkaStreams startStreams(ObjectMapper objectMapper, String applicationId) throws Exception {
+        createTopics();
         TranscriptTopology topologyBuilder = new TranscriptTopology(objectMapper, mock(SimpMessagingTemplate.class));
         Map<String, Object> props = new HashMap<>();
         props.put(StreamsConfig.APPLICATION_ID_CONFIG, applicationId);
@@ -99,6 +103,29 @@ class TranscriptTopologyIT {
         KafkaStreams streams = new KafkaStreams(topologyBuilder.build(), new StreamsConfig(props));
         streams.start();
         return streams;
+    }
+
+    /**
+     * Kafka Streams' internal consumer explicitly disables consumer-side
+     * auto-topic-creation (to avoid silently mis-provisioning partition
+     * counts) — INPUT_TOPIC/OUTPUT_TOPIC only ever "worked" here via this
+     * test's own producer (and the sink) triggering producer-side
+     * auto-create; OUTBOX_CDC_TOPIC/NONCE_EVICTION_TOPIC are pure source
+     * topics nothing here ever produces to, so they need to be created
+     * explicitly, matching KafkaStreamsConfig's production NewTopic beans.
+     */
+    private void createTopics() throws Exception {
+        Map<String, Object> adminProps = new HashMap<>();
+        adminProps.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+        try (Admin admin = Admin.create(adminProps)) {
+            admin.createTopics(List.of(
+                            new NewTopic(TranscriptTopology.INPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTBOX_CDC_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.NONCE_EVICTION_TOPIC, 1, (short) 1)))
+                    .all()
+                    .get();
+        }
     }
 
     private KafkaProducer<UUID, String> producer() {

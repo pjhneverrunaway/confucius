@@ -45,6 +45,14 @@ public class Trial {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /**
+     * The highest seq ever recorded for this trial (data-model.md
+     * Trial.lastSeq) — never decreases, written only via
+     * LastSeqUpdateListener's idempotent advanceLastSeqIfGreater.
+     */
+    @Column(name = "last_seq", nullable = false)
+    private long lastSeq;
+
     protected Trial() {
     }
 

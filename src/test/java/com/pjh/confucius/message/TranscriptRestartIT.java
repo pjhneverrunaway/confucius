@@ -14,6 +14,9 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -48,11 +51,12 @@ class TranscriptRestartIT {
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.1");
 
     @Test
-    void historySurvivesRestartAndRestoringReadsFailClearly() throws IOException, InterruptedException {
+    void historySurvivesRestartAndRestoringReadsFailClearly() throws Exception {
         ObjectMapper objectMapper = new ObjectMapper();
         String applicationId = "transcript-restart-it-" + UUID.randomUUID();
         UUID trialId = UUID.randomUUID();
         UUID memberId = UUID.randomUUID();
+        createTopics();
 
         // Kafka Streams stores state data both on local disk and in Kafka changelog topics.
         // First, we run the Streams application using a temporary state directory and then close it.
@@ -174,5 +178,27 @@ class TranscriptRestartIT {
     private void send(KafkaProducer<UUID, String> producer, UUID trialId, String json) {
         producer.send(new ProducerRecord<>(TranscriptTopology.INPUT_TOPIC, trialId, json));
         producer.flush();
+    }
+
+    /**
+     * Kafka Streams' internal consumer explicitly disables consumer-side
+     * auto-topic-creation — OUTBOX_CDC_TOPIC/NONCE_EVICTION_TOPIC are pure
+     * source topics nothing in this test ever produces to, so they need
+     * creating explicitly (matching KafkaStreamsConfig's production
+     * NewTopic beans), unlike INPUT_TOPIC/OUTPUT_TOPIC which happen to
+     * get producer-side auto-created via this test's own producer/sink.
+     */
+    private void createTopics() throws Exception {
+        Map<String, Object> adminProps = new HashMap<>();
+        adminProps.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+        try (Admin admin = Admin.create(adminProps)) {
+            admin.createTopics(List.of(
+                            new NewTopic(TranscriptTopology.INPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTBOX_CDC_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.NONCE_EVICTION_TOPIC, 1, (short) 1)))
+                    .all()
+                    .get();
+        }
     }
 }

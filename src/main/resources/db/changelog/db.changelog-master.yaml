@@ -12,5 +12,8 @@ databaseChangeLog:
       file: db/changelog/003-unread-tracking/001-drop-system-message-table.sql
       relativeToChangelogFile: false
   - include:
+      file: db/changelog/003-unread-tracking/002-add-last-seq-and-read-seq.sql
+      relativeToChangelogFile: false
+  - include:
       file: db/changelog/003-unread-tracking/003-outbox-event-table.sql
       relativeToChangelogFile: false

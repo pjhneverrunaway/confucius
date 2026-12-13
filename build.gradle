@@ -33,6 +33,10 @@ dependencies {
 	testImplementation 'org.testcontainers:kafka:1.21.4'
 	testImplementation 'org.testcontainers:postgresql:1.21.4'
 	testImplementation 'org.testcontainers:junit-jupiter:1.21.4'
+	// Applies db/changelog/db.changelog-master.yaml to ephemeral Testcontainers
+	// Postgres instances in tests (003-unread-tracking) — matches the version
+	// baked into liquibase-postgres.Dockerfile, used the same way in dev/ops.
+	testImplementation 'org.liquibase:liquibase-core:5.0.2'
 	testCompileOnly 'org.projectlombok:lombok:1.18.48'
 	testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'

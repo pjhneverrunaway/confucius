@@ -11,8 +11,12 @@ import com.pjh.confucius.systemmessage.SystemMessageType;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -57,6 +61,7 @@ class TranscriptProcessorPushIT {
         ObjectMapper objectMapper = new ObjectMapper();
         SimpMessagingTemplate messagingTemplate = mock(SimpMessagingTemplate.class);
         String applicationId = "transcript-push-it-" + UUID.randomUUID();
+        createTopics();
         kafkaStreams = startStreams(objectMapper, messagingTemplate, applicationId, Files.createTempDirectory("ks-state-1"));
         TranscriptReader reader = new TranscriptReader(kafkaStreams);
 
@@ -118,5 +123,27 @@ class TranscriptProcessorPushIT {
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, UUIDSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         return new KafkaProducer<>(props);
+    }
+
+    /**
+     * Kafka Streams' internal consumer explicitly disables consumer-side
+     * auto-topic-creation — OUTBOX_CDC_TOPIC/NONCE_EVICTION_TOPIC are pure
+     * source topics nothing in this test ever produces to, so they need
+     * creating explicitly (matching KafkaStreamsConfig's production
+     * NewTopic beans), unlike INPUT_TOPIC/OUTPUT_TOPIC which happen to
+     * get producer-side auto-created via this test's own producer/sink.
+     */
+    private void createTopics() throws Exception {
+        Map<String, Object> adminProps = new HashMap<>();
+        adminProps.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+        try (Admin admin = Admin.create(adminProps)) {
+            admin.createTopics(List.of(
+                            new NewTopic(TranscriptTopology.INPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTPUT_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.OUTBOX_CDC_TOPIC, 1, (short) 1),
+                            new NewTopic(TranscriptTopology.NONCE_EVICTION_TOPIC, 1, (short) 1)))
+                    .all()
+                    .get();
+        }
     }
 }

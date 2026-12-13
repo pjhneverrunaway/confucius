@@ -65,6 +65,14 @@ public class TrialMember {
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
 
+    /**
+     * The highest seq this member has acknowledged seeing (data-model.md
+     * TrialMember.readSeq) — written only via ReadSeqFlushScheduler's or
+     * TrialDisconnectListener's idempotent advanceReadSeqIfGreater.
+     */
+    @Column(name = "read_seq", nullable = false)
+    private long readSeq;
+
     protected TrialMember() {
     }
 
