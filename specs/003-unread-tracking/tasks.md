@@ -411,9 +411,40 @@ working produce→store→push pipeline to have anything to track).
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T032 [P] Run the full quickstart.md validation scenario end-to-end
+- [X] T032 [P] Run the full quickstart.md validation scenario end-to-end
   against a locally running instance, confirming all 7 steps behave as
   documented
+
+  **Run log**: against real docker-compose (Postgres+Kafka+Connect,
+  connector RUNNING) + `./gradlew bootRun`, driven by a throwaway
+  STOMP-over-WebSocket client (Node's built-in `WebSocket`, no deps) for
+  the real-time push/read-ack steps, plus `psql` and
+  `kafka-console-producer.sh` for the storage/nonce checks:
+
+  1. Two members joined a real trial; both received `MEMBER_JOINED` over
+     `/topic/trials/{trialId}` in real time; `psql \dt` confirmed
+     `system_message` doesn't exist (only `outbox_event`, `trial`,
+     `trial_member`, `statement` remain).
+  2. Restarted the `bootRun` process (`kill` + relaunch); re-`GET` showed
+     identical `status`/`members`/`unreadCount` — Postgres `last_seq`/
+     `read_seq` and the Kafka Streams changelog-backed `messageStore`
+     both survived.
+  3. Member A readied (seq 1-3); B (never acknowledged) showed
+     `unreadCount: 3`.
+  4. B sent `/app/trials/{trialId}/read` up to seq 3, disconnected to
+     force an immediate flush; re-`GET` showed `unreadCount: 0`.
+  5. A acknowledged its own echoed-back pushes the same way (no special
+     case) and disconnected; `unreadCount` stayed `0` throughout.
+  6. B readied too (seq 4-5, unacknowledged) → `unreadCount: 2`;
+     disconnecting and reconnecting B's WebSocket with no ack sent left
+     it at `2` on both reads.
+  7. Produced a `ChatMessageRequested` with nonce `n-test-3` directly to
+     `transcript-entries-requested` (seq 9); acknowledged up to seq 9 and
+     waited for the 15s scheduled flush; resent the identical nonce —
+     got a brand-new seq (10), proving the nonce was evicted rather than
+     replayed as a dedup hit.
+
+  All 7 steps behaved exactly as documented.
 
 ---
 
