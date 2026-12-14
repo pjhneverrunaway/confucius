@@ -6,15 +6,23 @@ tracking.
 ## Prerequisites
 
 - JDK 17
-- Docker (for Postgres + Kafka)
+- Docker (for Postgres + Kafka + Kafka Connect)
 
 ## Setup
 
 ```bash
-docker compose up -d postgres kafka
+docker compose up -d postgres kafka connect
 docker compose run --rm liquibase
+docker compose run --rm connect-setup
 ./gradlew bootRun
 ```
+
+`connect` (Kafka Connect running the Debezium Postgres connector) and the
+one-shot `connect-setup` (registers `debezium/outbox-connector.json`
+against it) are required now, not optional — Scenario 1 below depends on
+the outbox → Debezium → `OutboxRelayProcessor` relay actually running.
+`connect-setup` must run after `liquibase` — the connector's publication
+can't be created against a table (`outbox_event`) that doesn't exist yet.
 
 ## Validation scenario (mirrors spec.md's acceptance scenarios)
 
