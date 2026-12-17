@@ -3,11 +3,16 @@
 ## Member
 
 The real, authenticated account behind what used to be a bare,
-client-supplied `memberId`. `Member.id` reuses that exact identifier
-space (FR-015, research.md §11) — this is not a new, disconnected identity;
-it's what `memberId` was always designed to become
-(001's data-model.md: "once Account & Session exists, today's `memberId`
-values become real Account ids directly").
+client-supplied `memberId`. `Member.id` occupies the same UUID space
+`TrialMember`/`Statement` already key off (FR-015, research.md §11), so
+it's a real FK target for them going forward — but it is **freshly
+server-generated at registration**, not adopted from any pre-existing
+client-held `memberId` value. There is no continuity guarantee with
+*pre*-registration anonymous activity (spec.md Assumptions — no such data
+exists yet, the service hasn't launched); the guarantee this feature
+actually provides is that, from the moment of registration onward, a
+member's `Member.id` is the one stable identifier for all their trial
+history — it never splits into a second identity afterward.
 
 | Field | Type | Notes |
 | --- | --- | --- |

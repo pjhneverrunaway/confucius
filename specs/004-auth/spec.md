@@ -65,7 +65,7 @@ While a member is signed in, they may have at most one active chat connection at
 - What happens if a member requests a new verification code for an email that's already verified? The request is rejected — there is nothing left to verify.
 - What happens if a member submits a verification code that doesn't match what was sent? The attempt is rejected and the account remains unverified; the existing code is not consumed or invalidated by a wrong guess.
 - What happens if a member's chat connection drops unexpectedly (network loss) rather than being replaced by a new one? That is not an "ended by replacement" case — the existing per-trial chat/session lifecycle already handles ordinary disconnects.
-- What happens to a member's trial history (past and ongoing trials, statements, messages, read state) once they register? It all remains fully attributable to them — registering upgrades their existing identifier into a real account rather than creating a new, disconnected one.
+- What happens to a member's trial history from *before* they registered, if any exists? Not a concern this feature needs to solve — see Assumptions; no anonymous trial data is expected to exist before this feature ships. From the moment of registration onward, though, the member's `Member` identity is the single, stable identifier for all their trial history (past and ongoing trials, statements, messages, read state) — it never splits into a second, disconnected identity again.
 
 ## Requirements *(mandatory)*
 
@@ -85,12 +85,12 @@ While a member is signed in, they may have at most one active chat connection at
 - **FR-012**: System MUST permit at most one active chat connection per member; opening chat on a new device/browser/tab MUST end any previously active chat connection for that same member.
 - **FR-013**: Ending a member's login session (per FR-011) MUST also end any active chat connection tied to that session.
 - **FR-014**: A member whose session or chat connection is ended due to replacement by a newer one elsewhere MUST be able to tell that this is what happened, as distinct from an ordinary disconnect or failure.
-- **FR-015**: A member who registers MUST retain full attribution of any trial history already associated with their existing identifier — registering MUST upgrade that identifier into a real account, not create a disconnected new one.
+- **FR-015**: Once a member registers, their `Member` identity MUST remain the single, stable identifier for all their trial history from that point forward — it MUST NOT split into a second, disconnected identity later. (Carrying over any *pre*-registration anonymous history is explicitly not required — see Assumptions.)
 - **FR-016**: System MUST record, per member, a credit balance and the timestamp credit was last granted, in preparation for a future judgment-request quota — this feature does not grant, spend, or otherwise enforce that balance.
 
 ### Key Entities
 
-- **Member**: A registered individual. Identified by the same persistent identifier already used elsewhere to track one person across trials — this feature is what turns that identifier into a real, authenticated account. Carries an email address, a password, a verification status, and a credit balance plus last-granted timestamp reserved for future quota enforcement.
+- **Member**: A registered individual. Identified by a persistent identifier in the same UUID space `TrialMember`/`Statement` already key off — this feature is what gives that identifier a real, authenticated account behind it, stable from the moment of registration onward. Carries an email address, a password, a verification status, and a credit balance plus last-granted timestamp reserved for future quota enforcement.
 - **Verification Code**: A short-lived, single-use code tied to one Member's registration, sent to their email and used to confirm they control that address before the account becomes usable.
 - **Session**: The authenticated connection representing a Member being logged in. At most one is active per Member at any time; a new one replaces the previous.
 - **Chat Connection**: The live connection representing a Member being present in a trial's chat. At most one is active per Member at any time; a new one replaces the previous, and it's also ended when the Session it belongs to ends.
@@ -104,12 +104,13 @@ While a member is signed in, they may have at most one active chat connection at
 - **SC-003**: When a member logs in from a second device, the first device's session is no longer usable within 10 seconds.
 - **SC-004**: When a member opens chat from a second device or tab, the first device's chat connection is ended within 5 seconds.
 - **SC-005**: Zero duplicate accounts can ever exist for the same email address.
-- **SC-006**: 100% of a registering member's prior trial history remains intact and attributed to them after registration, with no gaps or loss.
+- **SC-006**: 100% of a member's trial history from the moment they register onward remains attributed to that one, stable `Member` identity, with no gaps or loss.
 
 ## Assumptions
 
 - Verification codes expire 15 minutes after being issued; requesting a new one invalidates the old one immediately.
 - A minimum password length of 8 characters is a reasonable baseline for this phase; stronger password policy (complexity rules, breach-list checks) and rate-limiting abuse protections are deferred to a later, dedicated security-hardening pass the team already intends to do before this feature is treated as complete.
 - OAuth sign-in (e.g. Google, Kakao), account deletion, and password-reset are explicitly out of scope for this feature and will be addressed as separate, later features.
+- No anonymous trial data exists prior to this feature shipping (the service hasn't launched yet) — continuity of any pre-registration anonymous history is explicitly not a requirement this feature needs to satisfy. `Member.id` is freshly server-generated at registration rather than adopted from any pre-existing client-held identifier.
 - The credit balance and last-granted timestamp are introduced now purely so the Member record doesn't need a schema change later; no behavior that grants, spends, or gates on that balance is part of this feature — it depends on the judgment/verdict flow, which doesn't exist yet.
 - How a replaced session or chat connection is surfaced to the affected device (e.g. a specific notice vs. simply going unresponsive) is a presentation detail to be settled during planning, not a business requirement here.
