@@ -17,3 +17,9 @@ databaseChangeLog:
   - include:
       file: db/changelog/003-unread-tracking/003-outbox-event-table.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/004-auth/001-member-table.sql
+      relativeToChangelogFile: false
+  - include:
+      file: db/changelog/004-auth/002-add-member-fk.sql
+      relativeToChangelogFile: false

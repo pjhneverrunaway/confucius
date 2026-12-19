@@ -17,6 +17,20 @@ services:
       timeout: 5s
       retries: 20
 
+  # Spring Session's HTTP session store / concurrent-session registry
+  # (004-auth research.md §4) — deliberately NOT used for the WebSocket
+  # single-connection rule, which stays a local in-process map
+  # (research.md §5).
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
   kafka:
     image: apache/kafka:4.3.1
     ports:

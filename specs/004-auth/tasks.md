@@ -36,14 +36,14 @@ US3 is implemented after US2 even though nothing code-level blocks it.
 
 **Purpose**: Dependencies and runtime config every story needs.
 
-- [ ] T001 Add `spring-boot-starter-security`, `spring-session-data-redis`,
+- [X] T001 Add `spring-boot-starter-security`, `spring-session-data-redis`,
   and `spring-boot-starter-mail` to `build.gradle`'s `dependencies` block,
   plus `testImplementation 'com.icegreen:greenmail:2.1.3'` (plan.md
   Project Structure, research.md §9)
-- [ ] T002 [P] Add a `redis` service (`redis:7-alpine`, port `6379`,
+- [X] T002 [P] Add a `redis` service (`redis:7-alpine`, port `6379`,
   `PING`-based healthcheck) to `docker-compose.yml` (plan.md Project
   Structure)
-- [ ] T003 [P] Add `spring.session.store-type: redis`,
+- [X] T003 [P] Add `spring.session.store-type: redis`,
   `spring.data.redis.host`/`port`, and `spring.mail.host`/`port`/
   `username`/`password` (Gmail SMTP, credentials from environment
   variables, not committed) to `src/main/resources/application.yaml`
@@ -60,7 +60,7 @@ user story is built on.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T004 Create `Member` entity in
+- [X] T004 Create `Member` entity in
   `src/main/java/com/pjh/confucius/member/Member.java`: `id` (UUID,
   `@GeneratedValue`, same identifier space as today's `memberId` — citing
   data-model.md `Member.id`), `email` (citing data-model.md `Member.email`
@@ -70,26 +70,26 @@ user story is built on.
   `Member.verificationCode`/`Member.verificationCodeExpiresAt` — both
   nullable), `credit` (data-model.md `Member.credit` — `NOT NULL DEFAULT 0`),
   `lastAwardedAt` (data-model.md `Member.lastAwardedAt` — nullable)
-- [ ] T005 [P] Create `MemberRepository` in
+- [X] T005 [P] Create `MemberRepository` in
   `src/main/java/com/pjh/confucius/member/MemberRepository.java`:
   `findByEmail(String email)`, inherited `findById` (depends on: T004)
-- [ ] T006 Write the Liquibase changeset creating `member` in
+- [X] T006 Write the Liquibase changeset creating `member` in
   `src/main/resources/db/changelog/004-auth/001-member-table.sql`, citing
   data-model.md's `Member` field list and its unique-`email` constraint,
   and add its `include` to `db.changelog-master.yaml` (depends on: T004)
-- [ ] T007 Write the Liquibase changeset adding
+- [X] T007 Write the Liquibase changeset adding
   `FOREIGN KEY (member_id) REFERENCES member(id)` to both `trial_member`
   and `statement` in
   `src/main/resources/db/changelog/004-auth/002-add-member-fk.sql`
   (research.md §11 — no backfill needed, pre-launch), and add its
   `include` to `db.changelog-master.yaml` (depends on: T006)
-- [ ] T008 [P] Create `MemberUserDetailsService` in
+- [X] T008 [P] Create `MemberUserDetailsService` in
   `src/main/java/com/pjh/confucius/auth/MemberUserDetailsService.java`:
   `loadUserByUsername(String email)` looks up by email, returns a
   `UserDetails` whose username is `member.getId().toString()` (research.md
   §1, not the email it was looked up by) and whose `enabled` flag is
   `member.getVerifiedAt() != null` (research.md §3) (depends on: T005)
-- [ ] T009 Create `SecurityConfig` in
+- [X] T009 Create `SecurityConfig` in
   `src/main/java/com/pjh/confucius/platform/security/SecurityConfig.java`:
   `SecurityFilterChain` (`permitAll()` on `/api/auth/**`, `authenticated()`
   elsewhere, `.sessionManagement().maximumSessions(1).maxSessionsPreventsLogin(false)`
@@ -97,7 +97,7 @@ user story is built on.
   a `PasswordEncoder` bean (`PasswordEncoderFactories.createDelegatingPasswordEncoder()`,
   research.md §8), and an exposed `AuthenticationManager` bean wired to
   `MemberUserDetailsService` + the `PasswordEncoder` (depends on: T008)
-- [ ] T010 [P] Create `SessionEstablisher` in
+- [X] T010 [P] Create `SessionEstablisher` in
   `src/main/java/com/pjh/confucius/auth/SessionEstablisher.java`: given an
   already-authenticated `Authentication`, sets `SecurityContextHolder`,
   invokes the configured `SessionAuthenticationStrategy` (the same one
@@ -123,7 +123,7 @@ is active — no other story's code is involved (spec.md US1).
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] GreenMail + Testcontainers-Postgres integration test
+- [X] T011 [P] [US1] GreenMail + Testcontainers-Postgres integration test
   in `src/test/java/com/pjh/confucius/auth/RegistrationVerificationIT.java`:
   register sends a code retrievable from GreenMail (Scenario 1); the
   correct, unexpired code verifies and leaves the caller authenticated
@@ -133,15 +133,15 @@ is active — no other story's code is involved (spec.md US1).
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Create `VerificationMailSender` in
+- [X] T012 [P] [US1] Create `VerificationMailSender` in
   `src/main/java/com/pjh/confucius/auth/VerificationMailSender.java`:
   wraps `JavaMailSender`, composes and sends the verification-code email
   (research.md §9)
-- [ ] T013 [P] [US1] Create `EmailAlreadyRegisteredException` and
+- [X] T013 [P] [US1] Create `EmailAlreadyRegisteredException` and
   `VerificationCodeInvalidException` in
   `src/main/java/com/pjh/confucius/auth/` — thin domain exceptions, mapped
   to HTTP responses in `AuthController`
-- [ ] T014 [US1] Create `AuthService` in
+- [X] T014 [US1] Create `AuthService` in
   `src/main/java/com/pjh/confucius/auth/AuthService.java`: `register`
   (rejects a duplicate `email` via `MemberRepository.findByEmail`,
   generates a 6-digit numeric code into `Member.verificationCode` with a
@@ -151,7 +151,7 @@ is active — no other story's code is involved (spec.md US1).
   `Member.verificationCodeExpiresAt`, sets `Member.verifiedAt`, clears
   both code fields); `resend` (regenerates+resends, overwriting/
   invalidating the previous code) (depends on: T005, T012, T013)
-- [ ] T015 [US1] Create `AuthController` in
+- [X] T015 [US1] Create `AuthController` in
   `src/main/java/com/pjh/confucius/auth/AuthController.java`:
   `POST /api/auth/register`, `/verify`, `/resend` (contracts/auth-api.md),
   mapping `EmailAlreadyRegisteredException`/already-verified to `409` and
@@ -180,7 +180,7 @@ in the request body (research.md §10).
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Testcontainers-Postgres + Redis (`GenericContainer`)
+- [X] T016 [P] [US2] Testcontainers-Postgres + Redis (`GenericContainer`)
   integration test in
   `src/test/java/com/pjh/confucius/auth/LoginSingleSessionIT.java`: correct
   credentials for a verified member succeed (Scenario 1); an unverified
@@ -189,7 +189,7 @@ in the request body (research.md §10).
   an unknown email and a wrong password both get the same generic
   invalid-credentials response (Scenario 4, FR-010); logging in again as
   the same member ends the first session (Scenario 3, quickstart.md step 5)
-- [ ] T017 [P] [US2] Testcontainers-Postgres integration test in
+- [X] T017 [P] [US2] Testcontainers-Postgres integration test in
   `src/test/java/com/pjh/confucius/trial/TrialControllerAuthIT.java`:
   `POST /api/trials` without a session returns `401`; with a session, the
   created trial is attributed to the authenticated member and any
@@ -198,7 +198,7 @@ in the request body (research.md §10).
 
 ### Implementation for User Story 2
 
-- [ ] T018 [US2] Modify
+- [X] T018 [US2] Modify
   `src/main/java/com/pjh/confucius/auth/AuthController.java`: add
   `POST /api/auth/login` (builds a `UsernamePasswordAuthenticationToken`,
   calls `authenticationManager.authenticate(...)`, catches
@@ -207,14 +207,14 @@ in the request body (research.md §10).
   then calls `SessionEstablisher` on success — research.md §2, §3) and
   `POST /api/auth/logout` (invalidates the current session) (depends on:
   T009, T010, T015)
-- [ ] T019 [US2] Modify
+- [X] T019 [US2] Modify
   `src/main/java/com/pjh/confucius/trial/TrialController.java`: remove the
   `memberId` field from `CreateTrialRequest`/`JoinTrialRequest`/
   `ReadyRequest`/`SubmitStatementRequest` and the `memberId` query
   parameter from `GET /api/trials/{trialId}`; every handler derives
   `memberId` from the authenticated `Authentication`'s name instead
   (contracts/auth-api.md, research.md §10) (depends on: T009)
-- [ ] T020 [US2] Modify
+- [X] T020 [US2] Modify
   `src/main/java/com/pjh/confucius/readstate/ReadAckController.java`:
   remove `memberId` from `ReadAckRequest`; derive it from the STOMP
   frame's authenticated `Principal` instead (contracts/auth-api.md,
@@ -239,13 +239,13 @@ connection of its own (Scenario 2).
 
 ### Tests for User Story 3
 
-- [ ] T021 [P] [US3] WebSocket integration test in
+- [X] T021 [P] [US3] WebSocket integration test in
   `src/test/java/com/pjh/confucius/platform/websocket/SingleSessionWebSocketIT.java`:
   a second WS connection for the same member closes the first (after it
   receives a `/queue/session-replaced` notice — Scenario 1, quickstart.md
   step 6); two different members' connections don't interfere with each
   other
-- [ ] T022 [P] [US3] Integration test in
+- [X] T022 [P] [US3] Integration test in
   `src/test/java/com/pjh/confucius/platform/websocket/HttpSessionDestructionIT.java`:
   a member with an open WS connection logs in again elsewhere (ending the
   first HTTP session per US2); confirm the original WS connection closes
@@ -254,11 +254,11 @@ connection of its own (Scenario 2).
 
 ### Implementation for User Story 3
 
-- [ ] T023 [P] [US3] Create `HttpSessionIdHandshakeInterceptor` in
+- [X] T023 [P] [US3] Create `HttpSessionIdHandshakeInterceptor` in
   `src/main/java/com/pjh/confucius/platform/websocket/HttpSessionIdHandshakeInterceptor.java`:
   stashes the upgrading `HttpSession`'s id into the WebSocket handshake
   attributes (research.md §6)
-- [ ] T024 [US3] Create `SingleSessionWebSocketHandlerDecoratorFactory` in
+- [X] T024 [US3] Create `SingleSessionWebSocketHandlerDecoratorFactory` in
   `src/main/java/com/pjh/confucius/platform/websocket/SingleSessionWebSocketHandlerDecoratorFactory.java`:
   two local `ConcurrentHashMap`s (`memberId -> WebSocketSession`,
   `httpSessionId -> WebSocketSession` — deliberately in-process, not
@@ -267,13 +267,13 @@ connection of its own (Scenario 2).
   via `SimpMessagingTemplate`, then closes it); `afterConnectionClosed`
   removes both map entries; exposes a lookup-by-`httpSessionId` method for
   T025 (depends on: T023)
-- [ ] T025 [US3] Create `HttpSessionDestructionListener` in
+- [X] T025 [US3] Create `HttpSessionDestructionListener` in
   `src/main/java/com/pjh/confucius/platform/websocket/HttpSessionDestructionListener.java`:
   `@EventListener(HttpSessionDestroyedEvent.class)` looks up the dying
   session's id in `SingleSessionWebSocketHandlerDecoratorFactory`'s
   `httpSessionId` map and closes the matching WS connection, if any
   (research.md §6) (depends on: T024)
-- [ ] T026 [US3] Modify
+- [X] T026 [US3] Modify
   `src/main/java/com/pjh/confucius/platform/websocket/WebSocketConfig.java`:
   require authentication on the `/ws` handshake, register
   `HttpSessionIdHandshakeInterceptor` on the STOMP endpoint, and register

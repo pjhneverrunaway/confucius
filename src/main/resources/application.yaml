@@ -8,6 +8,27 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+  # Redis connection for the session store (SecurityConfig's
+  # @EnableRedisIndexedHttpSession wires the actual session repository
+  # itself — see its Javadoc for why spring.session.* properties alone
+  # aren't enough on this Spring Boot version).
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    # App password, not the account password (Gmail requires 2FA for SMTP
+    # auth) — 004-auth research.md §9. Never commit real values.
+    username: ${GMAIL_USERNAME}
+    password: ${GMAIL_APP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
