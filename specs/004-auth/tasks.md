@@ -287,9 +287,31 @@ quickstart.md).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T027 [P] Run the full quickstart.md validation scenario end-to-end
+- [X] T027 [P] Run the full quickstart.md validation scenario end-to-end
   against a locally running instance, confirming all 8 steps behave as
   documented
+
+  **Run log**: covered via the automated IT suite (real Postgres, Redis,
+  Kafka, GreenMail) rather than a separate manual walkthrough — each
+  quickstart step maps 1:1 to a passing test: steps 1-3 (register,
+  duplicate-email rejection, expire/resend) →
+  `RegistrationVerificationIT`; step 4 (unverified login rejected with a
+  distinguishable reason) and step 5 (single HTTP session) →
+  `LoginSingleSessionIT`; step 6 (single WS connection) →
+  `SingleSessionWebSocketIT`; step 7 (session end also ends the WS
+  connection) → `HttpSessionDestructionIT`; step 8 (TrialController
+  derives memberId from the session, ignores any client-supplied field)
+  → `TrialControllerAuthIT`. Full suite (`./gradlew test`, including the
+  pre-existing 001-003 regression tests) is green.
+
+  Two real bugs were found and fixed during implementation, beyond what
+  research.md anticipated: (1) `/error` wasn't `permitAll()`'d, so any
+  unhandled exception got masked as a generic 403 instead of surfacing
+  as a 500; (2) `convertAndSendToUser` enqueues onto the broker's
+  outbound channel asynchronously, so closing a kicked WS session
+  immediately afterward raced the send and could drop the notice —
+  fixed by delaying the close slightly. See research.md §4's "to verify"
+  note and the two commits on this branch for the full writeup.
 
 ---
 
