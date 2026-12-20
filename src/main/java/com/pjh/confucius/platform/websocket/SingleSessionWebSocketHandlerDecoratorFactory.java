@@ -4,6 +4,9 @@ import java.security.Principal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;
@@ -34,6 +37,13 @@ public class SingleSessionWebSocketHandlerDecoratorFactory implements WebSocketH
     private final ObjectProvider<SimpMessagingTemplate> messagingTemplateProvider;
     private final Map<String, WebSocketSession> byMemberId = new ConcurrentHashMap<>();
     private final Map<String, WebSocketSession> byHttpSessionId = new ConcurrentHashMap<>();
+    // convertAndSendToUser enqueues the frame onto the broker's own outbound
+    // channel asynchronously (a different thread pool than this caller) --
+    // closing the session immediately afterward races the async send and can
+    // win, dropping the notice before it reaches the wire (verified via
+    // TRACE logging: "Closing ..." logged before "Sending TextMessage ..." on
+    // a different thread). A short delay gives that send a chance to flush.
+    private final ScheduledExecutorService closeScheduler = Executors.newSingleThreadScheduledExecutor();
 
     public SingleSessionWebSocketHandlerDecoratorFactory(ObjectProvider<SimpMessagingTemplate> messagingTemplateProvider) {
         this.messagingTemplateProvider = messagingTemplateProvider;
@@ -91,6 +101,10 @@ public class SingleSessionWebSocketHandlerDecoratorFactory implements WebSocketH
             messagingTemplateProvider.getObject().convertAndSendToUser(
                     memberId, "/queue/session-replaced", Map.of("reason", reason), headerAccessor.getMessageHeaders());
         }
+        closeScheduler.schedule(() -> closeIfOpen(session), 250, TimeUnit.MILLISECONDS);
+    }
+
+    private void closeIfOpen(WebSocketSession session) {
         if (session.isOpen()) {
             try {
                 session.close(CloseStatus.POLICY_VIOLATION);

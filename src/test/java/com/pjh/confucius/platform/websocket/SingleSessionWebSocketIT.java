@@ -7,6 +7,7 @@ import com.pjh.confucius.member.MemberRepository;
 import com.pjh.confucius.test.AuthTestSupport;
 import com.pjh.confucius.test.LiquibaseSchema;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.UUID;
@@ -21,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
-import org.springframework.messaging.converter.StringMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
@@ -98,7 +98,10 @@ class SingleSessionWebSocketIT {
     void setUp() {
         restClient = RestClient.create("http://localhost:" + port);
         stompClient = new WebSocketStompClient(new StandardWebSocketClient());
-        stompClient.setMessageConverter(new StringMessageConverter());
+        // Default composite converter, not StringMessageConverter: that one
+        // only accepts text/plain and silently returns null (dropping the
+        // frame) for the server's application/json payload -- byte[] below
+        // sidesteps content-type matching entirely.
     }
 
     @Test
@@ -147,12 +150,12 @@ class SingleSessionWebSocketIT {
                 session.subscribe("/user/queue/session-replaced", new StompFrameHandler() {
                     @Override
                     public Type getPayloadType(StompHeaders headers) {
-                        return String.class;
+                        return byte[].class;
                     }
 
                     @Override
                     public void handleFrame(StompHeaders headers, Object payload) {
-                        replacedNotices.offer(payload);
+                        replacedNotices.offer(new String((byte[]) payload, StandardCharsets.UTF_8));
                     }
                 });
             }
