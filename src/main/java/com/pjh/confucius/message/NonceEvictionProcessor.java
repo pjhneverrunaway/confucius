@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Terminal node sharing nonceStore with TranscriptProcessor via
- * connectProcessorAndStateStores (research.md §10) — once a member's
+ * connectProcessorAndStateStores (003-unread-tracking research.md §10) — once a member's
  * readSeq has genuinely advanced past a stored nonce's seq, their
  * client's own send-timeout/resend logic for that nonce has already
  * resolved, so it's safe to evict.

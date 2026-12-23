@@ -47,7 +47,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Real-broker, real-Postgres end-to-end proof of US2's tracking pipeline
- * (spec.md; research.md §4, §5, §10): a produced SystemMessageRequested
+ * (spec.md; 003-unread-tracking research.md §4, §5, §10): a produced SystemMessageRequested
  * advances Trial.lastSeq via LastSeqUpdateListener; a simulated
  * read-acknowledgment landing in ReadSeqCache and then flushed advances
  * TrialMember.readSeq and fires a NonceEvictionRequested that actually
@@ -152,7 +152,7 @@ class UnreadTrackingIT {
 
         assertThat(nonceStore().get(new NonceKey(trialId, memberId, "n-1"))).isEqualTo(2L);
 
-        // Simulate a read-acknowledgment reaching ReadSeqCache (research.md §7 — same
+        // Simulate a read-acknowledgment reaching ReadSeqCache (003-unread-tracking research.md §7 — same
         // mechanism regardless of who produced the acknowledged entry), then flush.
         readSeqCache.recordRead(trialId, memberId, 2L);
         readSeqFlushScheduler.flush();

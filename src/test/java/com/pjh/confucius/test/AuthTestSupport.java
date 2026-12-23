@@ -12,7 +12,7 @@ import org.springframework.web.client.RestClient;
  * flow, for tests whose focus is elsewhere (trial/read-seq mechanics) but
  * which still need a real Member row to satisfy the member_id FK
  * (004-auth research.md §11), and/or a real session to call endpoints
- * that now require authentication (research.md §10).
+ * that now require authentication (004-auth research.md §10).
  */
 public final class AuthTestSupport {
 

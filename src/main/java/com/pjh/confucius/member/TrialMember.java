@@ -19,9 +19,9 @@ import lombok.Getter;
 /**
  * Trial-scoped participant (data-model.md TrialMember). Keyed by
  * (trialId, memberId) — memberId is a client-supplied anonymous
- * identifier correlating the same real person across trials (FR-019's
- * one-ongoing-trial rule), still not a platform Account: no login, no
- * credentials, no server-side session.
+ * identifier correlating the same real person across trials
+ * (001-trial-lifecycle FR-019's one-ongoing-trial rule), still not a
+ * platform Account: no login, no credentials, no server-side session.
  */
 @Entity
 @Table(name = "trial_member")

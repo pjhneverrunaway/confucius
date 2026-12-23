@@ -15,7 +15,7 @@ import lombok.Getter;
  * server-generated at registration — there is no continuity guarantee
  * with pre-registration anonymous activity (spec.md Assumptions); from
  * registration onward it's the one stable identifier TrialMember/
- * Statement key off (FR-015).
+ * Statement key off (004-auth FR-015).
  */
 @Entity
 @Table(name = "member")
@@ -69,7 +69,7 @@ public class Member {
         this.verificationCodeExpiresAt = expiresAt;
     }
 
-    /** FR-006: a wrong guess must not consume/invalidate the real code. */
+    /** 004-auth FR-006: a wrong guess must not consume/invalidate the real code. */
     public boolean verificationCodeMatches(String code, Instant now) {
         return verificationCode != null
                 && verificationCode.equals(code)

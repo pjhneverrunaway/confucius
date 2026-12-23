@@ -13,9 +13,9 @@ import org.springframework.stereotype.Service;
  * Looks members up by email (what the login form submits) but returns a
  * UserDetails whose own username is the Member's id, not the email it was
  * looked up by — Spring Security never requires those to match
- * (research.md §1). enabled mirrors verifiedAt so DaoAuthenticationProvider
+ * (004-auth research.md §1). enabled mirrors verifiedAt so DaoAuthenticationProvider
  * throws DisabledException for unverified accounts automatically
- * (research.md §3).
+ * (004-auth research.md §3).
  */
 @Service
 public class MemberUserDetailsService implements UserDetailsService {

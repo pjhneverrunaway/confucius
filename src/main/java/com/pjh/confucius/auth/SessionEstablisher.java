@@ -14,11 +14,11 @@ import org.springframework.session.Session;
 import org.springframework.stereotype.Component;
 
 /**
- * research.md §2 — shared by AuthController's post-verify auto-login
+ * 004-auth research.md §2 — shared by AuthController's post-verify auto-login
  * (US1) and login (US2), both of which bypass Spring Security's default
  * login filter and so must drive session establishment manually.
  *
- * <p>research.md §4 flagged an open question: does
+ * <p>004-auth research.md §4 flagged an open question: does
  * SessionInformation.expireNow() (what maximumSessions(1) uses) delete
  * the old Redis-backed session immediately, or just mark it for lazy
  * reaping on its own next request? Verified during implementation: it's

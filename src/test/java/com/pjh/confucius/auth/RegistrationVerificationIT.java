@@ -36,7 +36,7 @@ import org.testcontainers.utility.DockerImageName;
  * Real-HTTP, real-Postgres, real-(fake)-SMTP proof of
  * contracts/auth-api.md's register/verify/resend endpoints — covers
  * spec.md US1's four acceptance scenarios. GreenMail stands in for Gmail
- * (research.md §9) so the test asserts against a real inbox without
+ * (004-auth research.md §9) so the test asserts against a real inbox without
  * touching a real mailbox.
  */
 @Testcontainers

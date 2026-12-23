@@ -30,7 +30,7 @@ import org.testcontainers.utility.DockerImageName;
  * Real-Postgres proof of TrialRepository.advanceLastSeqIfGreater and
  * TrialMemberRepository.advanceReadSeqIfGreater's idempotent
  * GREATEST-via-guard semantics (data-model.md Trial.lastSeq,
- * TrialMember.readSeq; research.md §4/§5) — a lower incoming seq is a
+ * TrialMember.readSeq; 003-unread-tracking research.md §4/§5) — a lower incoming seq is a
  * no-op, a higher one advances and reports it via the affected-row
  * count, and redundant/concurrent-equivalent calls are safe to repeat.
  *

@@ -42,8 +42,8 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Real WebSocket/STOMP proof of FR-012 (spec.md US3 Scenario 1,
- * research.md §5): a second connection for the same member closes the
+ * Real WebSocket/STOMP proof of 004-auth FR-012 (spec.md US3 Scenario 1,
+ * 004-auth research.md §5): a second connection for the same member closes the
  * first, after it's told why; two different members don't interfere.
  */
 @Testcontainers

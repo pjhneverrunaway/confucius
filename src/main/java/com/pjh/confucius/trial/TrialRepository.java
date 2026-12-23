@@ -24,8 +24,8 @@ public interface TrialRepository extends JpaRepository<Trial, UUID> {
     Optional<Trial> lockById(UUID id);
 
     /**
-     * FR-019: a memberId may have at most one ongoing (not yet judged)
-     * trial at a time — checked before both create and join.
+     * 001-trial-lifecycle FR-019: a memberId may have at most one ongoing
+     * (not yet judged) trial at a time — checked before both create and join.
      */
     @Query("select count(m) from Trial t join TrialMember m on m.trial.id = t.id "
             + "where m.id.memberId = :memberId and t.status <> :terminalStatus")

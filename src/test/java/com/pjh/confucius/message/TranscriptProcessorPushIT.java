@@ -37,7 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Real-broker proof that completing 002's SystemMessage cutover didn't
  * silently drop real-time delivery (003-unread-tracking spec.md US1,
- * research.md §1-§3): TranscriptProcessor pushes directly, reshaped to
+ * 003-unread-tracking research.md §1-§3): TranscriptProcessor pushes directly, reshaped to
  * the pre-existing wire shape, and the entry survives a restart exactly
  * like 002's own TranscriptRestartIT already proves for storage alone.
  */

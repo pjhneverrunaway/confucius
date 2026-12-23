@@ -4,7 +4,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
-/** research.md §9 — Gmail SMTP via JavaMailSender; GreenMail stands in for it in tests. */
+/** 004-auth research.md §9 — Gmail SMTP via JavaMailSender; GreenMail stands in for it in tests. */
 @Component
 public class VerificationMailSender {
 

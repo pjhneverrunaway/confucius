@@ -10,7 +10,7 @@ import org.apache.kafka.common.serialization.Serdes;
  * seq), not a string concatenation — makes RocksDB's byte-lexicographic
  * order match numeric seq order, so a range scan between
  * rangeStart(trialId) and rangeEnd(trialId) gives ordered per-trial reads
- * (data-model.md TranscriptKey; research.md §2).
+ * (data-model.md TranscriptKey; 002-trial-message-store research.md §2).
  */
 public record TranscriptKey(UUID trialId, long seq) {
 

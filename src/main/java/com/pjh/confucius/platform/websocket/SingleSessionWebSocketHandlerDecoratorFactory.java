@@ -19,11 +19,12 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 import org.springframework.web.socket.handler.WebSocketHandlerDecoratorFactory;
 
 /**
- * At most one active WS connection per member (FR-012) and a hook for
- * HttpSessionDestructionListener to close the matching connection when
- * its HTTP session dies (FR-013, research.md §6). Deliberately local,
- * in-process maps — not Redis-backed — justified by same-server locality
- * + one-ongoing-trial-per-member (research.md §5): a member's WS
+ * At most one active WS connection per member (004-auth FR-012) and a
+ * hook for HttpSessionDestructionListener to close the matching
+ * connection when its HTTP session dies (004-auth FR-013, 004-auth
+ * research.md §6). Deliberately local, in-process maps — not
+ * Redis-backed — justified by same-server locality +
+ * one-ongoing-trial-per-member (004-auth research.md §5): a member's WS
  * connections can only ever land on this one JVM.
  */
 @Component

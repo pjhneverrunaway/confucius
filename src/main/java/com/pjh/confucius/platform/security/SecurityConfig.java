@@ -26,10 +26,10 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
 import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 
 /**
- * research.md §2 (custom login endpoint, not the default form-login
- * filter — see AuthController), §4 (maximumSessions(1) backed by a
- * Redis-indexed SessionRegistry so it works across instances, not just
- * the default in-memory one), §8 (BCrypt via the default delegating
+ * 004-auth research.md §2 (custom login endpoint, not the default
+ * form-login filter — see AuthController), §4 (maximumSessions(1) backed
+ * by a Redis-indexed SessionRegistry so it works across instances, not
+ * just the default in-memory one), §8 (BCrypt via the default delegating
  * encoder), §12 (CSRF disabled — a deliberate, documented gap for the
  * later hardening pass, not an oversight).
  *
@@ -72,7 +72,7 @@ public class SecurityConfig {
                         .maxSessionsPreventsLogin(false)
                         // Spring Security's own default here is a 200 OK with a
                         // plain-text body, which would look like success to the
-                        // replaced device (FR-014) — made explicit instead.
+                        // replaced device (004-auth FR-014) — made explicit instead.
                         .expiredSessionStrategy(this::writeSessionReplaced));
         return http.build();
     }
@@ -90,7 +90,7 @@ public class SecurityConfig {
      * a SessionAuthenticationStrategy bean — that composite stays internal
      * to the filter chain, built around whichever AuthenticationFilter
      * triggers it. Since login/verify (AuthController, bypassing the
-     * default filter entirely — research.md §2) are the only places a
+     * default filter entirely — 004-auth research.md §2) are the only places a
      * session ever gets established here, this bean IS the real
      * registration mechanism, not a backup; SessionEstablisher calls it
      * directly.

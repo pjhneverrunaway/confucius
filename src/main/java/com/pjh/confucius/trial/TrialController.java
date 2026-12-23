@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * contracts/api.md — REST surface for trial create/join/cancel + state
  * fetch. As of 004-auth, memberId is derived from the authenticated
- * session instead of a client-supplied request field (research.md §10) —
+ * session instead of a client-supplied request field (004-auth research.md §10) —
  * every endpoint below now requires an active session (SecurityConfig).
  */
 @RestController

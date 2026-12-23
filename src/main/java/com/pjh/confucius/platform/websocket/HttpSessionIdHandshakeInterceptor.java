@@ -12,7 +12,7 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 
 /**
  * Stashes the upgrading HttpSession's id into the WebSocket handshake
- * attributes (research.md §6), so
+ * attributes (004-auth research.md §6), so
  * SingleSessionWebSocketHandlerDecoratorFactory can later close this
  * connection if that same HTTP session is ever invalidated by a newer
  * login elsewhere.

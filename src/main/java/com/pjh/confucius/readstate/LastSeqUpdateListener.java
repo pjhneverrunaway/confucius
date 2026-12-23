@@ -12,7 +12,7 @@ import tools.jackson.databind.ObjectMapper;
  * WebSocket push (already done synchronously inside TranscriptProcessor
  * before this ever sees the record), this is a genuine cross-system
  * write to Postgres, which is exactly why it stays isolated here
- * (research.md §1, §4).
+ * (003-unread-tracking research.md §1, §4).
  */
 @Component
 public class LastSeqUpdateListener {

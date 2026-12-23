@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Registration/verification/resend domain logic (data-model.md Member,
- * research.md §7) — no Spring Security types here; establishing a session
+ * 004-auth research.md §7) — no Spring Security types here; establishing a session
  * after a successful register/verify is the caller's (AuthController's)
  * job via SessionEstablisher.
  */

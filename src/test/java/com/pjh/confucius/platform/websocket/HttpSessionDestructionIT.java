@@ -38,10 +38,10 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Real proof of FR-013/spec.md US3 Scenario 2: logging in again elsewhere
- * ends the member's open WS connection even though that *other* device
- * never opened a WS connection of its own — exercising the
- * HttpSessionDestructionListener path (research.md §6), distinct from
+ * Real proof of 004-auth FR-013/spec.md US3 Scenario 2: logging in
+ * elsewhere ends the member's open WS connection even though that
+ * *other* device never opened a WS connection of its own — exercising
+ * the HttpSessionDestructionListener path (004-auth research.md §6), distinct from
  * SingleSessionWebSocketIT's same-principal-reconnect path.
  */
 @Testcontainers

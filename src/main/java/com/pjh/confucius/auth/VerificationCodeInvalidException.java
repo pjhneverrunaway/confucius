@@ -1,6 +1,6 @@
 package com.pjh.confucius.auth;
 
-/** FR-006 — a wrong guess is rejected without revealing why (bad code, expired, or no such email). */
+/** 004-auth FR-006 — a wrong guess is rejected without revealing why (bad code, expired, or no such email). */
 public class VerificationCodeInvalidException extends RuntimeException {
 
     public VerificationCodeInvalidException() {

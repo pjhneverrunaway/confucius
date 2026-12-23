@@ -57,7 +57,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    /** FR-007 — verifying immediately establishes a session, no separate login call. */
+    /** 004-auth FR-007 — verifying immediately establishes a session, no separate login call. */
     @PostMapping("/verify")
     public ResponseEntity<Void> verify(
             @RequestBody VerifyRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
@@ -72,7 +72,7 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
-    /** FR-008/FR-009/FR-010 — DisabledException (unverified) vs BadCredentialsException (everything else) distinguish the reason (research.md §3). */
+    /** 004-auth FR-008/FR-009/FR-010 — DisabledException (unverified) vs BadCredentialsException (everything else) distinguish the reason (004-auth research.md §3). */
     @PostMapping("/login")
     public ResponseEntity<Void> login(
             @RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {

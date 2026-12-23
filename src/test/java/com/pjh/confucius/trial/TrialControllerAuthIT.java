@@ -34,7 +34,7 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Real-HTTP proof that /api/trials now requires an authenticated session
  * and derives memberId from it instead of trusting a client-supplied
- * field (research.md §10, contracts/auth-api.md, quickstart.md step 8).
+ * field (004-auth research.md §10, contracts/auth-api.md, quickstart.md step 8).
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

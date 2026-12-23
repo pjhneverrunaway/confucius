@@ -38,7 +38,7 @@ import org.testcontainers.utility.DockerImageName;
  * just the repository/Kafka plumbing), covering spec.md 003's US2
  * acceptance scenarios and SC-002/SC-003/SC-004. As of 004-auth, the
  * requesting member comes from an authenticated session instead of a
- * memberId query parameter (research.md §10), so every member here is a
+ * memberId query parameter (004-auth research.md §10), so every member here is a
  * real, logged-in Member, not just an ad-hoc UUID.
  */
 /** @DirtiesContext — see ReadSeqFlushIT's Javadoc for why this matters when run alongside other such classes. */
@@ -117,7 +117,7 @@ class TrialControllerUnreadCountIT {
     @Test
     void unreadCountIsUnaffectedByTheMembersOwnProducedEvent() {
         // Seeded as if the member's own action already advanced both lastSeq
-        // and readSeq equally (research.md §7) — their own action was never
+        // and readSeq equally (003-unread-tracking research.md §7) — their own action was never
         // counted unread in the first place, so there's nothing to "clear".
         Seed seed = seedTrial(3L, 3L);
 
@@ -130,7 +130,7 @@ class TrialControllerUnreadCountIT {
 
         long firstRead = getUnreadCount(seed);
         // No read-ack sent in between — simulating a disconnect/reconnect with
-        // no server-side state change (research.md §6).
+        // no server-side state change (003-unread-tracking research.md §6).
         long secondRead = getUnreadCount(seed);
 
         assertThat(firstRead).isEqualTo(3L);

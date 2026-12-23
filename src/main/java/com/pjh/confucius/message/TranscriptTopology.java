@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Builds the raw Processor-API Topology (research.md §1): wires the input
+ * Builds the raw Processor-API Topology (002-trial-message-store research.md §1): wires the input
  * topic to TranscriptProcessor, registers messageStore/nonceStore as
  * persistent, changelog-backed KeyValueStores connected to it, and
  * forwards recorded entries to the output topic.
@@ -24,10 +24,10 @@ public class TranscriptTopology {
     public static final String INPUT_TOPIC = "transcript-entries-requested";
     public static final String OUTPUT_TOPIC = "transcript-entries-recorded";
 
-    /** Debezium's default topic naming: {@code <topic.prefix>.<schema>.<table>} (research.md §12). */
+    /** Debezium's default topic naming: {@code <topic.prefix>.<schema>.<table>} (003-unread-tracking research.md §12). */
     public static final String OUTBOX_CDC_TOPIC = "confucius.public.outbox_event";
 
-    /** research.md §10 — keyed by trialId, co-partitioned with the other two topics. */
+    /** 003-unread-tracking research.md §10 — keyed by trialId, co-partitioned with the other two topics. */
     public static final String NONCE_EVICTION_TOPIC = "nonce-eviction-requested";
 
     private static final String SOURCE_NODE = "transcript-source";
@@ -75,7 +75,7 @@ public class TranscriptTopology {
                 TranscriptEntry.serde(objectMapper).serializer(),
                 PROCESSOR_NODE);
 
-        // Independent sub-topology (research.md §12): relays Debezium's raw
+        // Independent sub-topology (003-unread-tracking research.md §12): relays Debezium's raw
         // outbox CDC envelope into INPUT_TOPIC, which the sub-topology above
         // sources from — equivalent to two separate Streams apps linked by a
         // topic, co-located here. No shared state store with the above.
@@ -89,7 +89,7 @@ public class TranscriptTopology {
                 Serdes.String().serializer(),
                 OUTBOX_RELAY_NODE);
 
-        // A third independent sub-topology (research.md §10): shares
+        // A third independent sub-topology (003-unread-tracking research.md §10): shares
         // nonceStore with PROCESSOR_NODE above via
         // connectProcessorAndStateStores — a standard, supported pattern
         // for multiple processor nodes fed by separate, co-partitioned

@@ -5,7 +5,7 @@ import org.springframework.session.events.SessionDestroyedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * research.md §6, §4 — listens for Spring Session's own
+ * 004-auth research.md §6, §4 — listens for Spring Session's own
  * SessionDestroyedEvent (covers both SessionDeletedEvent and
  * SessionExpiredEvent), not the servlet-level HttpSessionDestroyedEvent:
  * with sessions living in Redis rather than the servlet container, the

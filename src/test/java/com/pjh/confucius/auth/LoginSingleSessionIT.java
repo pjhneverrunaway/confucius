@@ -32,7 +32,7 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * Real-HTTP, real-Postgres, real-Redis proof of login + single-active-
- * session enforcement (spec.md US2, research.md §3/§4).
+ * session enforcement (spec.md US2, 004-auth research.md §3/§4).
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

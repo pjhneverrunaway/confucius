@@ -52,7 +52,7 @@ public class TrialService {
         return invitee;
     }
 
-    /** FR-019: a memberId may have at most one ongoing (not yet judged) trial at a time. */
+    /** 001-trial-lifecycle FR-019: a memberId may have at most one ongoing (not yet judged) trial at a time. */
     private void rejectIfAlreadyOngoing(UUID memberId) {
         if (trialRepository.countOngoingForMember(memberId, Trial.Status.JUDGED) > 0) {
             throw new TrialConflictException("Member already has an ongoing trial");

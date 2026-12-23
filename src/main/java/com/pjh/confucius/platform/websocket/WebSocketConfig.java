@@ -8,7 +8,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
 /**
- * Infrastructure only (research.md §6) — later features add
+ * Infrastructure only (001-trial-lifecycle research.md §6) — later features add
  * platform/kafka/, platform/redis/ alongside this, business packages stay
  * untouched.
  *

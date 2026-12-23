@@ -39,10 +39,11 @@ import tools.jackson.databind.ObjectMapper;
  * a server process restart (SC-003), and a read attempted while the
  * local store is still restoring fails clearly with a retryable
  * StoreRestoringException instead of blocking or returning partial data
- * (FR-004). The "restart" is simulated by closing the first KafkaStreams
- * instance and starting a second with a fresh, empty state.dir but the
- * same application.id, forcing a real restore from the Kafka changelog
- * rather than a fast local-disk resume (research.md §8).
+ * (002-trial-message-store FR-004). The "restart" is simulated by closing
+ * the first KafkaStreams instance and starting a second with a fresh,
+ * empty state.dir but the same application.id, forcing a real restore
+ * from the Kafka changelog rather than a fast local-disk resume
+ * (002-trial-message-store research.md §8).
  */
 @Testcontainers
 class TranscriptRestartIT {

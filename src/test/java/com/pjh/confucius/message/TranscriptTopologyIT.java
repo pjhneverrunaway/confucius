@@ -32,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
  * Acceptance Scenarios 1-2): several interleaved system-message and
  * chat-message requests for the same trial stay in exact send order and
  * nothing is missing, read back via TranscriptReader with no Postgres
- * involved (research.md §7's Testcontainers-Kafka layer).
+ * involved (002-trial-message-store research.md §7's Testcontainers-Kafka layer).
  */
 @Testcontainers
 class TranscriptTopologyIT {

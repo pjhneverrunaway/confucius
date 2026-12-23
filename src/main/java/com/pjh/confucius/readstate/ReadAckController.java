@@ -10,9 +10,9 @@ import org.springframework.stereotype.Controller;
 /**
  * contracts/auth-api.md's /app/trials/{trialId}/read — used identically
  * whether the acknowledged entry was the member's own just-sent action or
- * anyone else's, with no special-casing (research.md §7). As of
- * 004-auth, memberId comes from the STOMP frame's authenticated
- * Principal instead of the payload (research.md §10).
+ * anyone else's, with no special-casing (003-unread-tracking research.md
+ * §7). As of 004-auth, memberId comes from the STOMP frame's
+ * authenticated Principal instead of the payload (004-auth research.md §10).
  */
 @Controller
 public class ReadAckController {
