@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetup;
+import com.pjh.confucius.auth.controller.dto.RegisterRequest;
+import com.pjh.confucius.auth.controller.dto.ResendRequest;
+import com.pjh.confucius.auth.controller.dto.VerifyRequest;
 import com.pjh.confucius.test.LiquibaseSchema;
 import jakarta.mail.internet.MimeMessage;
 import java.sql.Connection;
@@ -118,7 +121,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> response = restClient
                 .post()
                 .uri("/api/auth/verify")
-                .body(new AuthController.VerifyRequest(email, code))
+                .body(new VerifyRequest(email, code))
                 .retrieve()
                 .toBodilessEntity();
 
@@ -135,7 +138,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> wrongAttempt = restClient
                 .post()
                 .uri("/api/auth/verify")
-                .body(new AuthController.VerifyRequest(email, "000000".equals(realCode) ? "111111" : "000000"))
+                .body(new VerifyRequest(email, "000000".equals(realCode) ? "111111" : "000000"))
                 .retrieve()
                 .onStatus(status -> true, (req, res) -> { })
                 .toBodilessEntity();
@@ -144,7 +147,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> realAttempt = restClient
                 .post()
                 .uri("/api/auth/verify")
-                .body(new AuthController.VerifyRequest(email, realCode))
+                .body(new VerifyRequest(email, realCode))
                 .retrieve()
                 .toBodilessEntity();
         assertThat(realAttempt.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -156,7 +159,7 @@ class RegistrationVerificationIT {
         register(email, "password123");
         String oldCode = retrieveCodeSentTo(email);
 
-        restClient.post().uri("/api/auth/resend").body(new AuthController.ResendRequest(email)).retrieve().toBodilessEntity();
+        restClient.post().uri("/api/auth/resend").body(new ResendRequest(email)).retrieve().toBodilessEntity();
         String newCode = retrieveCodeSentTo(email);
 
         assertThat(newCode).isNotEqualTo(oldCode);
@@ -164,7 +167,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> oldCodeAttempt = restClient
                 .post()
                 .uri("/api/auth/verify")
-                .body(new AuthController.VerifyRequest(email, oldCode))
+                .body(new VerifyRequest(email, oldCode))
                 .retrieve()
                 .onStatus(status -> true, (req, res) -> { })
                 .toBodilessEntity();
@@ -173,7 +176,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> newCodeAttempt = restClient
                 .post()
                 .uri("/api/auth/verify")
-                .body(new AuthController.VerifyRequest(email, newCode))
+                .body(new VerifyRequest(email, newCode))
                 .retrieve()
                 .toBodilessEntity();
         assertThat(newCodeAttempt.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -187,7 +190,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> response = restClient
                 .post()
                 .uri("/api/auth/register")
-                .body(new AuthController.RegisterRequest(email, "password123"))
+                .body(new RegisterRequest(email, "password123"))
                 .retrieve()
                 .onStatus(status -> true, (req, res) -> { })
                 .toBodilessEntity();
@@ -199,7 +202,7 @@ class RegistrationVerificationIT {
         ResponseEntity<Void> response = restClient
                 .post()
                 .uri("/api/auth/register")
-                .body(new AuthController.RegisterRequest(email, password))
+                .body(new RegisterRequest(email, password))
                 .retrieve()
                 .toBodilessEntity();
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);

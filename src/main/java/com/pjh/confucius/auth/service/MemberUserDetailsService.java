@@ -1,8 +1,9 @@
-package com.pjh.confucius.auth;
+package com.pjh.confucius.auth.service;
 
 import com.pjh.confucius.member.Member;
 import com.pjh.confucius.member.MemberRepository;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,13 +19,10 @@ import org.springframework.stereotype.Service;
  * (004-auth research.md §3).
  */
 @Service
+@RequiredArgsConstructor
 public class MemberUserDetailsService implements UserDetailsService {
 
     private final MemberRepository memberRepository;
-
-    public MemberUserDetailsService(MemberRepository memberRepository) {
-        this.memberRepository = memberRepository;
-    }
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {

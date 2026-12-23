@@ -1,8 +1,9 @@
-package com.pjh.confucius.auth;
+package com.pjh.confucius.auth.service;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -34,18 +35,12 @@ import org.springframework.stereotype.Component;
  * a defensive backstop, not the primary mechanism anymore.
  */
 @Component
+@RequiredArgsConstructor
 public class SessionEstablisher {
 
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
-
-    public SessionEstablisher(
-            SessionAuthenticationStrategy sessionAuthenticationStrategy,
-            FindByIndexNameSessionRepository<? extends Session> sessionRepository) {
-        this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
-        this.sessionRepository = sessionRepository;
-    }
 
     public void establish(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         deleteExistingSessionsFor(authentication.getName());

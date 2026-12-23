@@ -1,18 +1,16 @@
-package com.pjh.confucius.auth;
+package com.pjh.confucius.auth.service;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 /** 004-auth research.md §9 — Gmail SMTP via JavaMailSender; GreenMail stands in for it in tests. */
 @Component
+@RequiredArgsConstructor
 public class VerificationMailSender {
 
     private final JavaMailSender mailSender;
-
-    public VerificationMailSender(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
 
     public void sendVerificationCode(String toEmail, String code) {
         SimpleMailMessage message = new SimpleMailMessage();

@@ -1,10 +1,14 @@
-package com.pjh.confucius.auth;
+package com.pjh.confucius.auth.service;
 
+import com.pjh.confucius.auth.service.exception.EmailAlreadyRegisteredException;
+import com.pjh.confucius.auth.service.exception.MemberAlreadyVerifiedException;
+import com.pjh.confucius.auth.service.exception.VerificationCodeInvalidException;
 import com.pjh.confucius.member.Member;
 import com.pjh.confucius.member.MemberRepository;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * job via SessionEstablisher.
  */
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
     private static final Duration CODE_TTL = Duration.ofMinutes(15);
@@ -25,44 +30,42 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final VerificationMailSender verificationMailSender;
 
-    public AuthService(
-            MemberRepository memberRepository,
-            PasswordEncoder passwordEncoder,
-            VerificationMailSender verificationMailSender) {
-        this.memberRepository = memberRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.verificationMailSender = verificationMailSender;
-    }
-
     @Transactional
     public Member register(String email, String password) {
         if (memberRepository.findByEmail(email).isPresent()) {
             throw new EmailAlreadyRegisteredException(email);
         }
+
         Member member = Member.register(email, passwordEncoder.encode(password));
         issueAndSendCode(member);
+
         return memberRepository.save(member);
     }
 
     @Transactional
     public Member verify(String email, String code) {
         Member member = findByEmailOrThrow(email);
+
         if (member.isVerified()) {
             throw new MemberAlreadyVerifiedException(email);
         }
         if (!member.verificationCodeMatches(code, Instant.now())) {
             throw new VerificationCodeInvalidException();
         }
+
         member.markVerified();
+
         return member;
     }
 
     @Transactional
     public void resend(String email) {
         Member member = findByEmailOrThrow(email);
+
         if (member.isVerified()) {
             throw new MemberAlreadyVerifiedException(email);
         }
+
         issueAndSendCode(member);
     }
 

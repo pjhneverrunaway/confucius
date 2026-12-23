@@ -2,8 +2,10 @@ package com.pjh.confucius.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pjh.confucius.auth.controller.dto.LoginRequest;
 import com.pjh.confucius.member.Member;
 import com.pjh.confucius.member.MemberRepository;
+import com.pjh.confucius.platform.web.ErrorResponse;
 import com.pjh.confucius.test.AuthTestSupport;
 import com.pjh.confucius.test.LiquibaseSchema;
 import java.sql.Connection;
@@ -102,13 +104,13 @@ class LoginSingleSessionIT {
         String email = "unverified-" + UUID.randomUUID() + "@example.com";
         memberRepository.save(Member.register(email, passwordEncoder.encode(PASSWORD)));
 
-        ResponseEntity<AuthController.ErrorResponse> response = restClient
+        ResponseEntity<ErrorResponse> response = restClient
                 .post()
                 .uri("/api/auth/login")
-                .body(new AuthController.LoginRequest(email, PASSWORD))
+                .body(new LoginRequest(email, PASSWORD))
                 .retrieve()
                 .onStatus(status -> true, (req, res) -> { })
-                .toEntity(AuthController.ErrorResponse.class);
+                .toEntity(ErrorResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody().error()).isEqualTo("EMAIL_NOT_VERIFIED");
@@ -160,7 +162,7 @@ class LoginSingleSessionIT {
         return restClient
                 .post()
                 .uri("/api/auth/login")
-                .body(new AuthController.LoginRequest(email, password))
+                .body(new LoginRequest(email, password))
                 .retrieve()
                 .onStatus(status -> true, (req, res) -> { })
                 .toBodilessEntity();
