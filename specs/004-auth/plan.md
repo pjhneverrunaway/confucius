@@ -151,14 +151,24 @@ src/main/java/com/pjh/confucius/
 │   ├── MemberRepository.java           # NEW — findByEmail, findById
 │   ├── TrialMember.java                 # UNCHANGED — still the trial-scoped participant row; its memberId column now has a real Member to point to, but the entity itself doesn't change
 │   └── TrialMemberRepository.java       # UNCHANGED
-├── auth/                                # NEW — registration/verification/login use cases
-│   ├── AuthController.java              # POST /api/auth/register, /verify, /resend (delegate to AuthService), and /login (web-layer only: builds the Authentication token, calls AuthenticationManager, manually invokes the configured SessionAuthenticationStrategy since this bypasses Spring Security's default login filter — research.md §2 — then persists the SecurityContext into the HttpSession)
-│   ├── AuthService.java                 # register (rejects duplicate email, generates code, saves Member, sends mail), verify (checks code+expiry, sets verifiedAt, clears code), resend (regenerates+resends, invalidating the prior code) — domain logic only, no Spring Security types
-│   ├── VerificationMailSender.java      # wraps JavaMailSender; composes and sends the verification-code email (research.md §9)
-│   ├── MemberUserDetailsService.java    # implements UserDetailsService; loadUserByUsername(email) returns a UserDetails whose username is member.getId().toString() (research.md §1) and whose enabled flag is verifiedAt != null (research.md §3, so DaoAuthenticationProvider throws DisabledException for unverified accounts automatically)
-│   └── EmailAlreadyRegisteredException.java, VerificationCodeInvalidException.java  # thin domain exceptions, mapped to HTTP responses in AuthController
+├── auth/                                # NEW — registration/verification/login use cases, split controller/service/dto like 001–003's other feature packages
+│   ├── controller/
+│   │   ├── AuthController.java          # POST /api/auth/register, /verify, /resend (delegate to AuthService), /login (builds a UsernamePasswordAuthenticationToken, calls AuthenticationManager, then SessionEstablisher — research.md §2), /logout (invalidates the HttpSession). No @ExceptionHandler methods here — mapping lives in platform/web/GlobalExceptionHandler instead
+│   │   └── dto/
+│   │       ├── RegisterRequest.java, LoginRequest.java, VerifyRequest.java, ResendRequest.java  # @Valid request bodies (Bean Validation: @NotBlank/@Email/@Size), extracted out of AuthController into their own package
+│   ├── service/
+│   │   ├── AuthService.java             # register (rejects duplicate email, generates code, saves Member, sends mail), verify (checks code+expiry, sets verifiedAt, clears code), resend (regenerates+resends, invalidating the prior code) — domain logic only, no Spring Security types
+│   │   ├── SessionEstablisher.java       # shared by /verify and /login: persists the SecurityContext into the HttpSession and runs the configured SessionAuthenticationStrategy (research.md §2)
+│   │   ├── MemberUserDetailsService.java # implements UserDetailsService; loadUserByUsername(email) returns a UserDetails whose username is member.getId().toString() (research.md §1) and whose enabled flag is verifiedAt != null (research.md §3, so DaoAuthenticationProvider throws DisabledException for unverified accounts automatically)
+│   │   ├── VerificationMailSender.java   # wraps JavaMailSender; composes and sends the verification-code email (research.md §9)
+│   │   └── exception/
+│   │       └── EmailAlreadyRegisteredException.java, MemberAlreadyVerifiedException.java, VerificationCodeInvalidException.java  # extend platform/web/ApiException (HttpStatus + errorCode), handled generically by GlobalExceptionHandler rather than per-controller @ExceptionHandler methods
 ├── platform/security/                   # NEW infra package
-│   └── SecurityConfig.java              # SecurityFilterChain (permitAll on /api/auth/**, authenticated elsewhere, .sessionManagement().maximumSessions(1).maxSessionsPreventsLogin(false), CSRF disabled — research.md §12), PasswordEncoder bean (BCrypt via PasswordEncoderFactories.createDelegatingPasswordEncoder()), AuthenticationManager bean exposure
+│   └── SecurityConfig.java              # SecurityFilterChain (permitAll on /api/auth/**, authenticated elsewhere, .sessionManagement().maximumSessions(1).sessionRegistry(...).setExceptionIfMaximumExceeded(false), CSRF disabled — research.md §12), @EnableRedisIndexedHttpSession + SpringSessionBackedSessionRegistry bean (Spring Boot 4.2.0 ships no session auto-configuration, so the indexed Redis session repository has to be wired explicitly), PasswordEncoder bean (BCrypt via PasswordEncoderFactories.createDelegatingPasswordEncoder()), AuthenticationManager bean exposure
+├── platform/web/                        # NEW infra package — generalized past just this feature
+│   ├── ApiException.java                # abstract base: HttpStatus + errorCode, kept separate from getMessage() so messages containing PII (e.g. an email address) never leak onto the wire
+│   ├── ErrorResponse.java               # { errorCode } — the one response shape every mapped exception below returns
+│   └── GlobalExceptionHandler.java       # @RestControllerAdvice: ApiException subclasses handled generically via their own status/errorCode; DisabledException -> 403 EMAIL_NOT_VERIFIED, BadCredentialsException/UsernameNotFoundException -> 401 INVALID_CREDENTIALS (both indistinguishable per FR-010), MethodArgumentNotValidException -> 400 VALIDATION_FAILED
 ├── platform/websocket/
 │   ├── WebSocketConfig.java                        # MODIFIED — registerStompEndpoints now requires authentication on the handshake; adds HttpSessionIdHandshakeInterceptor; configureWebSocketTransport registers SingleSessionWebSocketHandlerDecoratorFactory
 │   ├── HttpSessionIdHandshakeInterceptor.java       # NEW — HandshakeInterceptor that stashes the upgrading HttpSession's id into the WebSocketSession's attributes, so the decorator factory can key on it (research.md §6)

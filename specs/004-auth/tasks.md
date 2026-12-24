@@ -139,8 +139,10 @@ is active — no other story's code is involved (spec.md US1).
   (research.md §9)
 - [X] T013 [P] [US1] Create `EmailAlreadyRegisteredException` and
   `VerificationCodeInvalidException` in
-  `src/main/java/com/pjh/confucius/auth/` — thin domain exceptions, mapped
-  to HTTP responses in `AuthController`
+  `src/main/java/com/pjh/confucius/auth/service/exception/` — extend
+  `platform/web/ApiException` (HttpStatus + errorCode), mapped to HTTP
+  responses generically by `platform/web/GlobalExceptionHandler`, not by
+  a per-controller `@ExceptionHandler`
 - [X] T014 [US1] Create `AuthService` in
   `src/main/java/com/pjh/confucius/auth/AuthService.java`: `register`
   (rejects a duplicate `email` via `MemberRepository.findByEmail`,
@@ -152,13 +154,15 @@ is active — no other story's code is involved (spec.md US1).
   both code fields); `resend` (regenerates+resends, overwriting/
   invalidating the previous code) (depends on: T005, T012, T013)
 - [X] T015 [US1] Create `AuthController` in
-  `src/main/java/com/pjh/confucius/auth/AuthController.java`:
-  `POST /api/auth/register`, `/verify`, `/resend` (contracts/auth-api.md),
-  mapping `EmailAlreadyRegisteredException`/already-verified to `409` and
-  `VerificationCodeInvalidException` to `400`; on successful verify, builds
-  a pre-authenticated `Authentication` for the now-verified `Member` and
-  calls `SessionEstablisher` so the caller is immediately logged in (FR-007,
-  research.md §2) (depends on: T014, T010)
+  `src/main/java/com/pjh/confucius/auth/controller/AuthController.java`,
+  with request bodies as `@Valid` DTOs in `auth/controller/dto/`:
+  `POST /api/auth/register`, `/verify`, `/resend` (contracts/auth-api.md).
+  `EmailAlreadyRegisteredException`/already-verified -> `409` and
+  `VerificationCodeInvalidException` -> `400` are mapped by
+  `platform/web/GlobalExceptionHandler`, not inside this controller; on
+  successful verify, builds a pre-authenticated `Authentication` for the
+  now-verified `Member` and calls `SessionEstablisher` so the caller is
+  immediately logged in (FR-007, research.md §2) (depends on: T014, T010)
 
 **Checkpoint**: User Story 1 is independently functional and testable
 (quickstart.md steps 1–3).
@@ -199,14 +203,15 @@ in the request body (research.md §10).
 ### Implementation for User Story 2
 
 - [X] T018 [US2] Modify
-  `src/main/java/com/pjh/confucius/auth/AuthController.java`: add
-  `POST /api/auth/login` (builds a `UsernamePasswordAuthenticationToken`,
-  calls `authenticationManager.authenticate(...)`, catches
+  `src/main/java/com/pjh/confucius/auth/controller/AuthController.java`:
+  add `POST /api/auth/login` (builds a `UsernamePasswordAuthenticationToken`,
+  calls `authenticationManager.authenticate(...)`, then calls
+  `SessionEstablisher` on success — research.md §2, §3) and
+  `POST /api/auth/logout` (invalidates the current session).
   `DisabledException` → `403 EMAIL_NOT_VERIFIED` and
-  `BadCredentialsException`/`UsernameNotFoundException` → generic `401`,
-  then calls `SessionEstablisher` on success — research.md §2, §3) and
-  `POST /api/auth/logout` (invalidates the current session) (depends on:
-  T009, T010, T015)
+  `BadCredentialsException`/`UsernameNotFoundException` → generic `401`
+  are mapped by `platform/web/GlobalExceptionHandler`, not caught here
+  (depends on: T009, T010, T015)
 - [X] T019 [US2] Modify
   `src/main/java/com/pjh/confucius/trial/TrialController.java`: remove the
   `memberId` field from `CreateTrialRequest`/`JoinTrialRequest`/
