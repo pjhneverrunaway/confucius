@@ -83,6 +83,23 @@ change. Testable without any involvement from User Story 2 or 3.
    (`SystemMessageService`) is found — `SystemMessageRequestProducer` no
    longer exists.
 
+**Known test-coverage gap (documented, not fixed by this story)**: As of
+this spec's writing, no automated test exercises
+`StatementService.submit()` at all — there is no `statement/` test
+package, and no `trial/`-package test references `StatementService` or
+`StatementRepository`. This means SC-003 ("full existing test suite
+passes") passing after this story lands proves nothing broke
+*elsewhere*; it does not prove this story's outbox-ordering logic is
+itself correct — only `quickstart.md` steps 1–2 (manual verification)
+actually check that. Writing new automated coverage for
+`StatementService` is real, valuable work, but it's a test-authorship
+task, not a structural refactor — deliberately not added to this
+spec's scope. Proceeding without it is an accepted, informed risk: this
+refactor only reorders *when* an already-written outbox call happens
+(same `SystemMessageService.append(...)` call `TrialService` already
+uses safely), it does not introduce new logic, so the blast radius of
+an undetected mistake here is small and recoverable.
+
 ---
 
 ### User Story 2 - Trial enforces its own membership limit (Priority: P2)
