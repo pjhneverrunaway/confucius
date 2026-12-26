@@ -1,6 +1,5 @@
 package com.pjh.confucius.trial.domain.statement;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.pjh.confucius.trial.domain.trial.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
@@ -35,16 +34,11 @@ public class Statement {
     /**
      * @MapsId("trialId"): trial_id is one physical column shared by both
      * this association's FK and the id.trialId component above (same
-     * derived-identifier reasoning as TrialMember.trial). LAZY +
-     * JsonIgnore so a stray direct serialization never tries to pull a
-     * lazy proxy across the wire — StatementService already maps to
-     * StatementView for any real response, but this keeps the entity
-     * itself safe either way.
+     * derived-identifier reasoning as TrialMember.trial).
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("trialId")
     @JoinColumn(name = "trial_id", nullable = false)
-    @JsonIgnore
     private Trial trial;
 
     @Column(nullable = false)

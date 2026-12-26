@@ -1,6 +1,5 @@
 package com.pjh.confucius.trial.domain.trialmember;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.pjh.confucius.trial.domain.trial.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
@@ -46,13 +45,11 @@ public class TrialMember {
      * attribute) and fail at startup with a duplicate-column mapping
      * error. This is what "derived identifier" means: the composite
      * key's trialId part isn't an independent value, it's always
-     * whatever this association's target id is. LAZY + JsonIgnore for
-     * the same reason as Statement.trial.
+     * whatever this association's target id is.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("trialId")
     @JoinColumn(name = "trial_id", nullable = false)
-    @JsonIgnore
     private Trial trial;
 
     @Column(nullable = false)
