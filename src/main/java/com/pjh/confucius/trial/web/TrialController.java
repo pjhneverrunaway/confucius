@@ -2,7 +2,10 @@ package com.pjh.confucius.trial.web;
 
 import com.pjh.confucius.trial.domain.trial.Trial;
 import com.pjh.confucius.trial.service.statement.StatementService;
+import com.pjh.confucius.trial.service.statement.dto.SubmitStatementCommand;
 import com.pjh.confucius.trial.service.trial.TrialService;
+import com.pjh.confucius.trial.service.trial.dto.CreateTrialCommand;
+import com.pjh.confucius.trial.service.trial.dto.JoinTrialCommand;
 import com.pjh.confucius.trial.web.dto.statement.SubmitStatementRequest;
 import com.pjh.confucius.trial.web.dto.trial.CreateTrialRequest;
 import com.pjh.confucius.trial.web.dto.trial.CreateTrialResponse;
@@ -41,7 +44,8 @@ public class TrialController {
     @PostMapping
     public ResponseEntity<CreateTrialResponse> create(
             @Valid @RequestBody CreateTrialRequest request, Authentication authentication) {
-        Trial trial = trialService.create(request.issueTitle(), memberId(authentication), request.nickname());
+        Trial trial = trialService.create(
+                new CreateTrialCommand(request.issueTitle(), memberId(authentication), request.nickname()));
         String inviteLink = "/trials/" + trial.getId() + "/join?token=" + trial.getInviteToken();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CreateTrialResponse(trial.getId(), inviteLink));
@@ -50,7 +54,7 @@ public class TrialController {
     @PostMapping("/{trialId}/join")
     public ResponseEntity<Void> join(
             @PathVariable UUID trialId, @Valid @RequestBody JoinTrialRequest request, Authentication authentication) {
-        trialService.join(trialId, memberId(authentication), request.nickname());
+        trialService.join(new JoinTrialCommand(trialId, memberId(authentication), request.nickname()));
         return ResponseEntity.ok().build();
     }
 
@@ -71,7 +75,7 @@ public class TrialController {
             @PathVariable UUID trialId,
             @Valid @RequestBody SubmitStatementRequest request,
             Authentication authentication) {
-        statementService.submit(trialId, memberId(authentication), request.content());
+        statementService.submit(new SubmitStatementCommand(trialId, memberId(authentication), request.content()));
         return ResponseEntity.ok().build();
     }
 

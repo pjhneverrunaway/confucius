@@ -6,6 +6,8 @@ import com.pjh.confucius.trial.domain.trial.Trial;
 import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import com.pjh.confucius.trial.domain.trialmember.TrialMember;
 import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
+import com.pjh.confucius.trial.service.trial.dto.CreateTrialCommand;
+import com.pjh.confucius.trial.service.trial.dto.JoinTrialCommand;
 import com.pjh.confucius.trial.service.trial.exception.TrialConflictException;
 import com.pjh.confucius.trial.service.trial.exception.TrialNotFoundException;
 import java.time.Instant;
@@ -25,24 +27,26 @@ public class TrialService {
     private final SystemMessageService systemMessageService;
 
     @Transactional
-    public Trial create(String issueTitle, UUID memberId, String creatorNickname) {
-        rejectIfAlreadyOngoing(memberId);
-        Trial trial = trialRepository.save(Trial.create(issueTitle, UUID.randomUUID().toString()));
-        TrialMember creator = trialMemberRepository.save(TrialMember.creator(trial, memberId, creatorNickname));
+    public Trial create(CreateTrialCommand command) {
+        rejectIfAlreadyOngoing(command.memberId());
+        Trial trial = trialRepository.save(Trial.create(command.issueTitle(), UUID.randomUUID().toString()));
+        TrialMember creator =
+                trialMemberRepository.save(TrialMember.creator(trial, command.memberId(), command.creatorNickname()));
         systemMessageService.append(trial.getId(), SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", creator.getMemberId(), "role", creator.getRole()));
         return trial;
     }
 
     @Transactional
-    public TrialMember join(UUID trialId, UUID memberId, String inviteeNickname) {
-        Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
-        rejectIfAlreadyOngoing(memberId);
-        List<TrialMember> members = trialMemberRepository.findByTrialId(trialId);
+    public TrialMember join(JoinTrialCommand command) {
+        Trial trial = trialRepository.lockById(command.trialId()).orElseThrow(TrialNotFoundException::new);
+        rejectIfAlreadyOngoing(command.memberId());
+        List<TrialMember> members = trialMemberRepository.findByTrialId(command.trialId());
         trial.assertCanAcceptNewMember(members.size());
-        TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trial, memberId, inviteeNickname));
+        TrialMember invitee =
+                trialMemberRepository.save(TrialMember.invitee(trial, command.memberId(), command.inviteeNickname()));
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
-        systemMessageService.append(trialId, SystemMessageType.MEMBER_JOINED,
+        systemMessageService.append(command.trialId(), SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", invitee.getMemberId(), "role", invitee.getRole()));
         return invitee;
     }

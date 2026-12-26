@@ -8,6 +8,7 @@ import com.pjh.confucius.trial.domain.statement.StatementRepository;
 import com.pjh.confucius.trial.domain.trial.Trial;
 import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import com.pjh.confucius.trial.service.statement.dto.StatementView;
+import com.pjh.confucius.trial.service.statement.dto.SubmitStatementCommand;
 import com.pjh.confucius.trial.service.trial.exception.TrialConflictException;
 import com.pjh.confucius.trial.service.trial.exception.TrialNotFoundException;
 import java.util.List;
@@ -33,12 +34,14 @@ public class StatementService {
      * same path every other system message already uses.
      */
     @Transactional
-    public void submit(UUID trialId, UUID memberId, String content) {
+    public void submit(SubmitStatementCommand command) {
+        UUID trialId = command.trialId();
+        UUID memberId = command.memberId();
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
         if (statementRepository.existsById(new StatementId(trialId, memberId))) {
             throw new TrialConflictException("Member already submitted a statement for this trial");
         }
-        statementRepository.save(Statement.create(trial, memberId, content));
+        statementRepository.save(Statement.create(trial, memberId, command.content()));
 
         List<Statement> statements = statementRepository.findByTrial_Id(trialId);
         if (statements.size() < 2) {
