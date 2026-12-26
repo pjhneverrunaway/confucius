@@ -1,4 +1,4 @@
-package com.pjh.confucius.trial.domain;
+package com.pjh.confucius.trial.domain.trialmember;
 
 import java.util.List;
 import java.util.UUID;

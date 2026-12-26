@@ -1,6 +1,7 @@
-package com.pjh.confucius.trial.domain;
+package com.pjh.confucius.trial.domain.trialmember;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.pjh.confucius.trial.domain.trial.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;

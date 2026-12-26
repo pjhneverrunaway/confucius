@@ -1,12 +1,12 @@
 package com.pjh.confucius.trial.web;
 
-import com.pjh.confucius.statement.service.StatementService;
-import com.pjh.confucius.trial.domain.Trial;
-import com.pjh.confucius.trial.service.TrialService;
-import com.pjh.confucius.trial.web.dto.CreateTrialRequest;
-import com.pjh.confucius.trial.web.dto.CreateTrialResponse;
-import com.pjh.confucius.trial.web.dto.JoinTrialRequest;
-import com.pjh.confucius.trial.web.dto.SubmitStatementRequest;
+import com.pjh.confucius.trial.domain.trial.Trial;
+import com.pjh.confucius.trial.service.statement.StatementService;
+import com.pjh.confucius.trial.service.trial.TrialService;
+import com.pjh.confucius.trial.web.dto.statement.SubmitStatementRequest;
+import com.pjh.confucius.trial.web.dto.trial.CreateTrialRequest;
+import com.pjh.confucius.trial.web.dto.trial.CreateTrialResponse;
+import com.pjh.confucius.trial.web.dto.trial.JoinTrialRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

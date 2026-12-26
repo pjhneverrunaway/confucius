@@ -1,4 +1,4 @@
-package com.pjh.confucius.trial.domain;
+package com.pjh.confucius.trial.domain.trial;
 
 import jakarta.persistence.LockModeType;
 import java.util.Optional;

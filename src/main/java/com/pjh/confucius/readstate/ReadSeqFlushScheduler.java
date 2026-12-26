@@ -1,7 +1,7 @@
 package com.pjh.confucius.readstate;
 
-import com.pjh.confucius.trial.domain.TrialMemberRepository;
 import com.pjh.confucius.message.NonceEvictionRequestProducer;
+import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
 import java.util.Map;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

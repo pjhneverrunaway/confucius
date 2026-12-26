@@ -1,4 +1,4 @@
-package com.pjh.confucius.trial.web.dto;
+package com.pjh.confucius.trial.web.dto.trial;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

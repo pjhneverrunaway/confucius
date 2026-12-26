@@ -1,13 +1,13 @@
-package com.pjh.confucius.trial.service;
+package com.pjh.confucius.trial.service.trial;
 
 import com.pjh.confucius.systemmessage.SystemMessageService;
 import com.pjh.confucius.systemmessage.SystemMessageType;
-import com.pjh.confucius.trial.domain.Trial;
-import com.pjh.confucius.trial.domain.TrialMember;
-import com.pjh.confucius.trial.domain.TrialMemberRepository;
-import com.pjh.confucius.trial.domain.TrialRepository;
-import com.pjh.confucius.trial.service.exception.TrialConflictException;
-import com.pjh.confucius.trial.service.exception.TrialNotFoundException;
+import com.pjh.confucius.trial.domain.trial.Trial;
+import com.pjh.confucius.trial.domain.trial.TrialRepository;
+import com.pjh.confucius.trial.domain.trialmember.TrialMember;
+import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
+import com.pjh.confucius.trial.service.trial.exception.TrialConflictException;
+import com.pjh.confucius.trial.service.trial.exception.TrialNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

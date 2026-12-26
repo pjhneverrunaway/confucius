@@ -1,4 +1,4 @@
-package com.pjh.confucius.trial.domain;
+package com.pjh.confucius.trial.domain.trialmember;
 
 import jakarta.persistence.Embeddable;
 import java.io.Serializable;

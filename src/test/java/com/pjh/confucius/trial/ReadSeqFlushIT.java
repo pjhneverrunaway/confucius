@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pjh.confucius.member.domain.Member;
 import com.pjh.confucius.member.domain.MemberRepository;
-import com.pjh.confucius.trial.domain.Trial;
-import com.pjh.confucius.trial.domain.TrialMember;
-import com.pjh.confucius.trial.domain.TrialMemberRepository;
-import com.pjh.confucius.trial.domain.TrialRepository;
+import com.pjh.confucius.trial.domain.trial.Trial;
+import com.pjh.confucius.trial.domain.trialmember.TrialMember;
+import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
+import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import com.pjh.confucius.test.AuthTestSupport;
 import com.pjh.confucius.test.LiquibaseSchema;
 import java.sql.Connection;

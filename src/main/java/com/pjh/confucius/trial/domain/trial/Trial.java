@@ -1,6 +1,6 @@
-package com.pjh.confucius.trial.domain;
+package com.pjh.confucius.trial.domain.trial;
 
-import com.pjh.confucius.trial.service.exception.TrialConflictException;
+import com.pjh.confucius.trial.service.trial.exception.TrialConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
