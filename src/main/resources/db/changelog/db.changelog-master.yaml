@@ -23,3 +23,9 @@ databaseChangeLog:
   - include:
       file: db/changelog/004-auth/002-add-member-fk.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql
+      relativeToChangelogFile: false
+  - include:
+      file: db/changelog/005-code-structure-refactor/002-statement-composite-key.sql
+      relativeToChangelogFile: false

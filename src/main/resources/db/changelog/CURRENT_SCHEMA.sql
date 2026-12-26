@@ -20,13 +20,15 @@
 -- ============================================================
 -- [001-trial-lifecycle/001-foundational-trial-tables.sql] created the table.
 -- [003-unread-tracking/002-add-last-seq-and-read-seq.sql] added last_seq.
+-- [005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql]
+--   narrowed issue_title from VARCHAR(255) (an unreasoned default) to 50.
 CREATE TABLE trial (
-    id           UUID         NOT NULL PRIMARY KEY,
-    issue_title  VARCHAR(255) NOT NULL,
-    status       VARCHAR(32)  NOT NULL,
+    id           UUID        NOT NULL PRIMARY KEY,
+    issue_title  VARCHAR(50) NOT NULL,
+    status       VARCHAR(32) NOT NULL,
     invite_token VARCHAR(255) NOT NULL,
-    created_at   TIMESTAMP    NOT NULL,
-    last_seq     BIGINT       NOT NULL DEFAULT 0,
+    created_at   TIMESTAMP   NOT NULL,
+    last_seq     BIGINT      NOT NULL DEFAULT 0,
     CONSTRAINT uk_trial_invite_token UNIQUE (invite_token)
 );
 
@@ -43,14 +45,16 @@ CREATE TABLE trial (
 --   real `member` row existed for member_id to reference. No ON DELETE
 --   clause — deleting a `member` row that still has a `trial_member` row
 --   fails the FK (NO ACTION), it does not cascade.
+-- [005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql]
+--   narrowed nickname from VARCHAR(255) (an unreasoned default) to 16.
 CREATE TABLE trial_member (
-    trial_id  UUID         NOT NULL,
-    member_id UUID         NOT NULL,
-    nickname  VARCHAR(255) NOT NULL,
-    role      VARCHAR(32)  NOT NULL,
+    trial_id  UUID        NOT NULL,
+    member_id UUID        NOT NULL,
+    nickname  VARCHAR(16) NOT NULL,
+    role      VARCHAR(32) NOT NULL,
     ready_at  TIMESTAMP,
-    joined_at TIMESTAMP    NOT NULL,
-    read_seq  BIGINT       NOT NULL DEFAULT 0,
+    joined_at TIMESTAMP   NOT NULL,
+    read_seq  BIGINT      NOT NULL DEFAULT 0,
     PRIMARY KEY (trial_id, member_id),
     CONSTRAINT fk_trial_member_trial     FOREIGN KEY (trial_id)  REFERENCES trial (id)  ON DELETE CASCADE,
     CONSTRAINT fk_trial_member_member_id FOREIGN KEY (member_id) REFERENCES member (id)
@@ -60,18 +64,22 @@ CREATE TABLE trial_member (
 -- ============================================================
 -- statement
 -- ============================================================
--- [001-trial-lifecycle/003-us2-statement-table.sql] created the table.
---   UNIQUE (trial_id, member_id): exactly one statement per member per
---   trial (data-model.md Statement constraint).
+-- [001-trial-lifecycle/003-us2-statement-table.sql] created the table,
+--   originally with a surrogate `id UUID PRIMARY KEY` and a separate
+--   UNIQUE (trial_id, member_id) constraint.
 -- [004-auth/002-add-member-fk.sql] added fk_statement_member_id, same
 --   no-ON-DELETE-clause note as trial_member.member_id above.
+-- [005-code-structure-refactor/002-statement-composite-key.sql] dropped
+--   the unused surrogate `id` (nothing ever read it — no FK targeted it,
+--   no code called getId()/findById on it) and uk_statement_trial_member,
+--   making (trial_id, member_id) the primary key directly instead —
+--   same shape trial_member already uses for the same reason.
 CREATE TABLE statement (
-    id           UUID      NOT NULL PRIMARY KEY,
     trial_id     UUID      NOT NULL,
     member_id    UUID      NOT NULL,
     content      TEXT      NOT NULL,
     submitted_at TIMESTAMP NOT NULL,
-    CONSTRAINT uk_statement_trial_member UNIQUE (trial_id, member_id),
+    PRIMARY KEY (trial_id, member_id),
     CONSTRAINT fk_statement_trial     FOREIGN KEY (trial_id)             REFERENCES trial (id)                        ON DELETE CASCADE,
     CONSTRAINT fk_statement_member    FOREIGN KEY (trial_id, member_id)  REFERENCES trial_member (trial_id, member_id) ON DELETE CASCADE,
     CONSTRAINT fk_statement_member_id FOREIGN KEY (member_id)            REFERENCES member (id)

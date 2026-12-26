@@ -1,6 +1,7 @@
 package com.pjh.confucius.statement.service;
 
 import com.pjh.confucius.statement.domain.Statement;
+import com.pjh.confucius.statement.domain.StatementId;
 import com.pjh.confucius.statement.domain.StatementRepository;
 import com.pjh.confucius.statement.service.dto.StatementView;
 import com.pjh.confucius.systemmessage.SystemMessageService;
@@ -34,7 +35,7 @@ public class StatementService {
     @Transactional
     public void submit(UUID trialId, UUID memberId, String content) {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
-        if (statementRepository.findByTrial_IdAndMemberId(trialId, memberId).isPresent()) {
+        if (statementRepository.existsById(new StatementId(trialId, memberId))) {
             throw new TrialConflictException("Member already submitted a statement for this trial");
         }
         statementRepository.save(Statement.create(trial, memberId, content));

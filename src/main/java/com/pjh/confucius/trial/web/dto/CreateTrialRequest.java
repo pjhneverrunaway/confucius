@@ -4,5 +4,5 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record CreateTrialRequest(
-        @NotBlank @Size(max = 255) String issueTitle, @NotBlank @Size(max = 255) String nickname) {
+        @NotBlank @Size(max = 50) String issueTitle, @NotBlank @Size(max = 16) String nickname) {
 }
