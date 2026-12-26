@@ -1,4 +1,4 @@
-package com.pjh.confucius.statement;
+package com.pjh.confucius.statement.service.dto;
 
 import java.util.UUID;
 

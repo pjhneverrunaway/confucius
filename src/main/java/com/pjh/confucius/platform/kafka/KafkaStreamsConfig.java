@@ -100,9 +100,8 @@ public class KafkaStreamsConfig {
     /**
      * Keyed with {@link UUIDSerializer} to match {@code TranscriptTopology}'s
      * topics, whose keys are always a trialId (003-unread-tracking plan.md
-     * Project Structure). Used by {@code SystemMessageRequestProducer} and
-     * {@code NonceEvictionRequestProducer} to produce into those topics
-     * from outside the Streams topology itself.
+     * Project Structure). Used by {@code NonceEvictionRequestProducer} to
+     * produce into those topics from outside the Streams topology itself.
      */
     @Bean
     public KafkaTemplate<UUID, String> transcriptKafkaTemplate(KafkaProperties kafkaProperties) {

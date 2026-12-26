@@ -1,7 +1,7 @@
-package com.pjh.confucius.statement;
+package com.pjh.confucius.statement.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.pjh.confucius.trial.Trial;
+import com.pjh.confucius.trial.domain.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,7 +12,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Distinct from chat (data-model.md Statement) — exactly one per
@@ -21,6 +23,7 @@ import lombok.Getter;
 @Entity
 @Table(name = "statement")
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Statement {
 
     @Id
@@ -47,9 +50,6 @@ public class Statement {
 
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt;
-
-    protected Statement() {
-    }
 
     private Statement(Trial trial, UUID memberId, String content) {
         this.trial = trial;

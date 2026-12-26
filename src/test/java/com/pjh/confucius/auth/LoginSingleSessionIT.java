@@ -2,9 +2,9 @@ package com.pjh.confucius.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pjh.confucius.auth.controller.dto.LoginRequest;
-import com.pjh.confucius.member.Member;
-import com.pjh.confucius.member.MemberRepository;
+import com.pjh.confucius.auth.web.dto.LoginRequest;
+import com.pjh.confucius.member.domain.Member;
+import com.pjh.confucius.member.domain.MemberRepository;
 import com.pjh.confucius.platform.web.ErrorResponse;
 import com.pjh.confucius.test.AuthTestSupport;
 import com.pjh.confucius.test.LiquibaseSchema;

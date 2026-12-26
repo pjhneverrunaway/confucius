@@ -1,7 +1,7 @@
 package com.pjh.confucius.test;
 
-import com.pjh.confucius.member.Member;
-import com.pjh.confucius.member.MemberRepository;
+import com.pjh.confucius.member.domain.Member;
+import com.pjh.confucius.member.domain.MemberRepository;
 import java.time.Instant;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;

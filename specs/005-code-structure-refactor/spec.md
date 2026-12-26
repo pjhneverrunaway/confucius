@@ -226,7 +226,25 @@ A maintainer reading `TrialController.get()` should not find a
 Postgres-backed `statements` field that duplicates content already
 carried by the `STATEMENTS_REVEALED` system message (User Story 1) —
 once a reveal is recorded as a transcript entry, re-querying
-`StatementRepository` for the same content is redundant.
+`StatementRepository` for the same content is redundant. The same
+duplication exists one endpoint over: `POST /api/trials/{trialId}/statements`'s
+response echoed the same statement content back in `SubmitStatementResponse`,
+even though no consumer builds UI state from a POST response body
+instead of the transcript feed it already has to subscribe to for every
+other system message. Both removals follow one rule: statement content
+reaches a client exactly once, over the WebSocket transcript, never
+duplicated into a REST response.
+
+On further review this same rule doesn't stop at statement content:
+`TrialController.get()`'s entire remaining response — `status`,
+`members`, `unreadCount` — is just as derivable from the same
+WebSocket transcript feed (`MEMBER_JOINED`/`MEMBER_READY`/
+`TRIAL_STARTED`/`STATEMENTS_REVEALED` already carry every one of those
+transitions as they happen). A client was never going to maintain a
+REST-polled copy of trial state alongside a WebSocket-pushed one for
+the same data, so `GET /api/trials/{trialId}` is removed entirely, not
+just trimmed — there is no state-fetch endpoint left on `trial/web/`
+at all.
 
 **Why this priority**: Same tier as User Story 2 — a real duplication to
 remove, but not a correctness bug like User Story 1's push-before-commit
@@ -241,28 +259,41 @@ which must be removed as part of this story) still passes.
 
 **Acceptance Scenarios**:
 
-1. **Given** `TrialController.get()` after this story, **When** reading
-   its source, **Then** it no longer queries `StatementRepository` or
-   returns a `statements` field.
-2. **Given** `TrialStateResponse`, **When** inspecting its fields,
-   **Then** `statements` is removed, and `StatementRepository` is no
-   longer a `TrialController` dependency (if nothing else in the
-   controller still needs it).
+1. **Given** `trial/web/TrialController.java` after this story, **When**
+   reading its source, **Then** there is no `GET /api/trials/{trialId}`
+   endpoint, no `get()` method, and no `TrialMemberRepository`
+   dependency.
+2. **Given** the `trial/web/dto/` package, **When** inspecting its
+   contents, **Then** neither `TrialStateResponse` nor `MemberView`
+   exist.
+3. **Given** `TrialService`, **When** inspecting its methods, **Then**
+   `findOrThrow(UUID)` no longer exists (its only caller was the
+   removed `get()`).
+4. **Given** `POST /api/trials/{trialId}/statements` after this story,
+   **When** reading `TrialController.submitStatement()`, **Then** it
+   returns `ResponseEntity<Void>` (same pattern as `join`/`cancel`/
+   `ready`) — no `SubmitStatementResponse`, no `revealed`/`statements`
+   fields; success/failure is conveyed by HTTP status alone.
 
-**Accepted gap (documented, not fixed by this story)**: There is
-currently no REST endpoint exposing transcript/message history —
+**Accepted gap (documented, not fixed by this story — widened on
+review)**: There is currently no REST endpoint exposing transcript/
+message history or current trial state at all —
 `TranscriptReader.readHistory(trialId)` exists and already reads full
-ordered history (chat + system messages, including a past
-`STATEMENTS_REVEALED` entry) from the `messageStore`, but no controller
-calls it; it's exercised only by tests. Removing `statements` here means
-a client reconnecting after a reveal (e.g. page refresh) has no REST
-fallback — only the live WebSocket push delivers the content. This is
-accepted deliberately for now because no frontend exists yet (001's
-backend-only scope — see `project_trial_lifecycle_postgres_is_fundamentals_mvp`
-in memory), so nothing currently depends on that fallback. Building a
-`GET` history endpoint backed by `TranscriptReader` is real, separate
-future work — raise it as its own feature when a frontend needs it,
-rather than silently folding it into this refactor.
+ordered history from the `messageStore`, but no controller calls it.
+Removing `GET /api/trials/{trialId}` means a client has no REST
+fallback for status, membership, unread-count, or statement content —
+only the live WebSocket push delivers any of it from here on. Also
+removed along with the endpoint: the 404 authorization check that
+previously rejected an authenticated member who wasn't actually part of
+the requested trial (there is no longer a single-trial read endpoint
+for that check to guard). This is accepted deliberately for now because
+no frontend exists yet (001's backend-only scope — see
+`project_trial_lifecycle_postgres_is_fundamentals_mvp` in memory), so
+nothing currently depends on any of these paths. Building a `GET`
+history/state endpoint backed by `TranscriptReader` (or pushing initial
+state over WebSocket on subscribe) is real, separate future work —
+raise it as its own feature when a frontend needs it, rather than
+silently folding it into this refactor.
 
 ---
 
@@ -371,20 +402,46 @@ passes with no assertion changes (only import-path changes).
   contract — request/response shapes, URLs, status codes, or the
   persisted database schema — except for the timing correction in FR-001
   (system-message delivery moving from before to after the triggering
-  change is durably committed, per User Story 1), and the field removal
-  in FR-007.
-- **FR-007**: `TrialController.get()` MUST NOT independently query
-  `StatementRepository` to build a `statements` field once that content
-  is already carried by the transcript via `STATEMENTS_REVEALED`
-  (User Story 1) — this removal MUST land no earlier than User Story 1,
-  and does not require building a replacement transcript-history
-  endpoint (see User Story 4's accepted gap).
+  change is durably committed, per User Story 1), the response-body
+  removal and endpoint removal in FR-007/FR-010, and the error-body
+  standardization in FR-009.
+- **FR-007**: `TrialController.submitStatement()` MUST NOT return
+  statement content in its response body — it returns
+  `ResponseEntity<Void>`, same as `join`/`cancel`/`ready`, since the
+  `STATEMENTS_REVEALED` transcript entry (User Story 1) is every
+  client's one source for that content, never a POST response body.
+- **FR-010**: `TrialController` MUST NOT have a `GET /api/trials/{trialId}`
+  (or any other) state-fetch endpoint — `status`, `members`, and
+  `unreadCount` are all derivable from the same WebSocket transcript
+  feed every other piece of trial state comes from, so a REST-polled
+  copy is never needed alongside it. `TrialService.findOrThrow(UUID)`,
+  `TrialStateResponse`, and `MemberView` are removed as dead code once
+  nothing calls them (User Story 4's accepted gap, widened).
+- **FR-009**: `TrialNotFoundException` and `TrialConflictException` MUST
+  extend `platform/web/ApiException` and be handled by the existing
+  `GlobalExceptionHandler`, not by per-controller `@ExceptionHandler`
+  methods in `TrialController` — the same mechanism `auth`'s domain
+  exceptions already use (User Story 3's "one layered convention"
+  extends to error handling, not just package layout). Status codes are
+  unchanged (404, 409); the response body changes from empty to
+  `ErrorResponse` (`{"error": "TRIAL_NOT_FOUND"}` /
+  `{"error": "TRIAL_CONFLICT"}`).
 - **FR-008**: `TrialMember`, `TrialMemberId`, and `TrialMemberRepository`
   MUST move from the `member` package into `trial/domain/`, since
   `TrialMember` belongs to the `Trial` aggregate, not to the `Member`
   account entity's module (User Story 5). Every import referencing their
   old package path MUST be updated; no behavior change is permitted as
   part of this move.
+- **FR-011**: Every request DTO in `trial/web/dto/` MUST carry Bean
+  Validation annotations matching the same convention already
+  established in `auth/web/dto/` (`@NotBlank`, `@Size` where the
+  persisted column has a length limit), and every controller method
+  accepting one MUST mark it `@Valid` — a module-layout refactor that
+  converges every module onto one package convention (User Story 3)
+  but leaves one module's DTOs unvalidated isn't actually converged.
+  `issueTitle`/`nickname` get `@Size(max = 255)`, matching their
+  `VARCHAR(255)` columns (`001-foundational-trial-tables.sql`);
+  `content` gets no `@Size`, matching its unbounded `TEXT` column.
 
 ### Key Entities
 
@@ -395,7 +452,9 @@ passes with no assertion changes (only import-path changes).
   logic directly.
 - **StatementService**: Loses its direct `SimpMessagingTemplate`
   dependency; publishes `STATEMENT_SUBMITTED`/`STATEMENTS_REVEALED`
-  exclusively via `SystemMessageService.append(...)`.
+  exclusively via `SystemMessageService.append(...)`; `submit()` returns
+  `void` — nothing downstream of the outbox write ever consumed its
+  former `StatementSubmissionResult` return value.
 - **Module folder convention**: `domain/` (entity + repository together,
   deliberately not split — this project is permanently committed to
   JPA), `web/` (controller + wire-facing `dto/`), `service/` (business
@@ -403,9 +462,20 @@ passes with no assertion changes (only import-path changes).
   original `controller/`-based convention (`auth` itself is renamed to
   match), treated as the pattern every module converges toward as this
   refactor effort continues.
-- **TrialController**: Loses its `StatementRepository` dependency and
-  the `statements` field it fed, once that content is available via the
-  transcript instead (User Story 4).
+- **TrialController**: Loses `get()` (`GET /api/trials/{trialId}`)
+  entirely, and with it its `TrialMemberRepository` dependency — status,
+  members, and unread-count are all derivable from the WebSocket
+  transcript feed, so no state-fetch endpoint is needed alongside it
+  (FR-010); `submitStatement()` loses its `SubmitStatementResponse` body
+  for the same reason (FR-007); loses its two `@ExceptionHandler`
+  methods now that its exceptions map generically via
+  `ApiException`/`GlobalExceptionHandler` (FR-009).
+- **TrialService**: Loses `findOrThrow(UUID)` — its only caller was the
+  removed `get()` (FR-010).
+- **TrialNotFoundException / TrialConflictException**: Extend
+  `platform/web/ApiException` instead of plain `RuntimeException`,
+  joining `auth`'s domain exceptions under the one existing
+  error-mapping mechanism (FR-009).
 - **TrialMember**: Relocates from `member/` to `trial/domain/`, since it
   is a member of the `Trial` aggregate, not the `Member` account entity
   (User Story 5).
@@ -425,19 +495,34 @@ passes with no assertion changes (only import-path changes).
   auth, systemmessage, and message packages, at minimum) passes without
   modification to any test's assertions — only import/constructor-shape
   changes required by the refactor itself are permitted.
-- **SC-004**: Zero changes to any request/response JSON shape, HTTP
-  status code, or database column as a result of this refactor.
+- **SC-004**: Zero changes to any HTTP status code or database column as
+  a result of this refactor; request/response JSON shapes are unchanged
+  except for the documented removals (FR-007) and error-body
+  standardization (FR-009).
 - **SC-005**: Every module touched by User Story 3 has its code split
   into `domain/`, `web/` (+ `dto/`), and `service/` (+ `dto/`,
   `exception/`) subpackages, including `auth` itself renamed from
   `controller/` to `web/`, verifiable by directory listing.
-- **SC-006**: `TrialStateResponse` no longer has a `statements` field,
-  and `TrialController` no longer depends on `StatementRepository`
-  (verifiable by reading the controller's fields and constructor).
+- **SC-006**: `TrialController` has no `GET /api/trials/{trialId}`
+  endpoint and no `TrialMemberRepository` dependency; `TrialService` has
+  no `findOrThrow(UUID)` method; `submitStatement()` returns
+  `ResponseEntity<Void>`; none of `TrialStateResponse`, `MemberView`,
+  `SubmitStatementResponse`, or `StatementSubmissionResult` exist in the
+  codebase (verifiable by reading `trial/web/` and `trial/service/`).
 - **SC-007**: `TrialMember`, `TrialMemberId`, and `TrialMemberRepository`
   are found under `trial/domain/`, not `member/`, and the `member`
   package contains only `Member`-related code (verifiable by directory
   listing).
+- **SC-008**: `TrialController` has zero `@ExceptionHandler` methods;
+  `TrialNotFoundException`/`TrialConflictException` extend `ApiException`
+  and are mapped exclusively by `GlobalExceptionHandler`, same as every
+  `auth` domain exception (verifiable by reading the class hierarchies
+  and `TrialController`'s source).
+- **SC-009**: Every record in `trial/web/dto/` that is a `@RequestBody`
+  target carries at least one Bean Validation annotation, and every
+  `TrialController` method accepting one is marked `@Valid` (verifiable
+  by reading `trial/web/dto/` and `TrialController`'s method
+  signatures).
 
 ## Assumptions
 

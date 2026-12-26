@@ -65,28 +65,28 @@ update, with no direct WebSocket send anywhere in `StatementService`
 
 ### Implementation for User Story 1
 
-- [ ] T001 [US1] Add `STATEMENT_SUBMITTED` and `STATEMENTS_REVEALED`
+- [X] T001 [US1] Add `STATEMENT_SUBMITTED` and `STATEMENTS_REVEALED`
   values to the enum in
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageType.java`
-- [ ] T002 [US1] Inline `SystemMessageRequestProducer`'s outbox-row-write
+- [X] T002 [US1] Inline `SystemMessageRequestProducer`'s outbox-row-write
   body (construct a `SystemMessageRequested`, serialize it, save a new
   `OutboxEvent`) directly into `append(...)` in
   `src/main/java/com/pjh/confucius/systemmessage/SystemMessageService.java`;
   inject `OutboxEventRepository` and `ObjectMapper` directly; apply
   `@RequiredArgsConstructor` (research.md §1) (depends on: T001)
-- [ ] T003 [US1] Delete
+- [X] T003 [US1] Delete
   `src/main/java/com/pjh/confucius/message/SystemMessageRequestProducer.java`
   (depends on: T002)
-- [ ] T004 [P] [US1] Fix the stale javadoc on the `transcriptKafkaTemplate`
+- [X] T004 [P] [US1] Fix the stale javadoc on the `transcriptKafkaTemplate`
   bean in
   `src/main/java/com/pjh/confucius/platform/kafka/KafkaStreamsConfig.java` —
   remove the now-incorrect "Used by `SystemMessageRequestProducer`"
   reference, keep only `NonceEvictionRequestProducer` (depends on: T003)
-- [ ] T005 [P] [US1] Fix the stale comment in
+- [X] T005 [P] [US1] Fix the stale comment in
   `src/main/java/com/pjh/confucius/message/NonceEvictionRequestProducer.java`
   that names `SystemMessageRequestProducer` — update it to name
   `SystemMessageService` instead (depends on: T003)
-- [ ] T006 [US1] Rewrite `submit(...)` in
+- [X] T006 [US1] Rewrite `submit(...)` in
   `src/main/java/com/pjh/confucius/statement/StatementService.java`:
   remove the `SimpMessagingTemplate` field and the private
   `RevealedEvent` record; inject `SystemMessageService`; when the
@@ -115,11 +115,11 @@ Acceptance Scenarios).
 
 ### Implementation for User Story 2
 
-- [ ] T007 [US2] Add `assertCanAcceptNewMember(int currentMemberCount)`
+- [X] T007 [US2] Add `assertCanAcceptNewMember(int currentMemberCount)`
   to `src/main/java/com/pjh/confucius/trial/Trial.java`, throwing
   `TrialConflictException("Trial already has two members")` if
   `currentMemberCount >= 2` (research.md §2)
-- [ ] T008 [US2] In
+- [X] T008 [US2] In
   `src/main/java/com/pjh/confucius/trial/TrialService.java`'s `join(...)`,
   replace `if (members.size() >= 2) throw ...` with
   `trial.assertCanAcceptNewMember(members.size());` (depends on: T007)
@@ -143,14 +143,14 @@ subscriber still receives the full content via `STATEMENTS_REVEALED`
 
 ### Implementation for User Story 4
 
-- [ ] T009 [US4] Remove the `statements` field from
+- [X] T009 [US4] Remove the `statements` field from
   `TrialController.TrialStateResponse` and the
   `statementRepository.findByTrial_Id(...)`-based block that builds it,
   in `get(...)` in
   `src/main/java/com/pjh/confucius/trial/TrialController.java`
   (depends on: T006 — the content removed here must already be
   reachable via `STATEMENTS_REVEALED` before this lands)
-- [ ] T010 [US4] Remove the now-unused `StatementRepository` field and
+- [X] T010 [US4] Remove the now-unused `StatementRepository` field and
   constructor parameter from `TrialController` if nothing else in the
   class still needs it (depends on: T009)
 
@@ -171,19 +171,19 @@ import-path changes (spec.md US5 Acceptance Scenarios).
 
 ### Implementation for User Story 5
 
-- [ ] T011 [P] [US5] Move
+- [X] T011 [P] [US5] Move
   `src/main/java/com/pjh/confucius/member/TrialMember.java` to
   `src/main/java/com/pjh/confucius/trial/domain/TrialMember.java`,
   updating its package declaration to `com.pjh.confucius.trial.domain`
-- [ ] T012 [P] [US5] Move
+- [X] T012 [P] [US5] Move
   `src/main/java/com/pjh/confucius/member/TrialMemberId.java` to
   `src/main/java/com/pjh/confucius/trial/domain/TrialMemberId.java`,
   updating its package declaration
-- [ ] T013 [US5] Move
+- [X] T013 [US5] Move
   `src/main/java/com/pjh/confucius/member/TrialMemberRepository.java` to
   `src/main/java/com/pjh/confucius/trial/domain/TrialMemberRepository.java`,
   updating its package declaration (depends on: T011, T012)
-- [ ] T014 [US5] Update every import of the old
+- [X] T014 [US5] Update every import of the old
   `com.pjh.confucius.member.TrialMember`/`TrialMemberId`/
   `TrialMemberRepository` path to `com.pjh.confucius.trial.domain` in:
   `src/main/java/com/pjh/confucius/trial/TrialService.java`,
@@ -219,72 +219,72 @@ content being moved is final, not still in flux.
 
 ### Implementation for User Story 3
 
-- [ ] T015 [US3] Rename `src/main/java/com/pjh/confucius/auth/controller/`
+- [X] T015 [US3] Rename `src/main/java/com/pjh/confucius/auth/controller/`
   to `src/main/java/com/pjh/confucius/auth/web/` (including its `dto/`
   subfolder), updating the package declaration of every file moved and
   every import referencing the old `auth.controller`/`auth.controller.dto`
   paths (at minimum
   `src/test/java/com/pjh/confucius/auth/RegistrationVerificationIT.java`,
   `src/test/java/com/pjh/confucius/auth/LoginSingleSessionIT.java`)
-- [ ] T016 [P] [US3] Move
+- [X] T016 [P] [US3] Move
   `src/main/java/com/pjh/confucius/trial/Trial.java` to
   `src/main/java/com/pjh/confucius/trial/domain/Trial.java`; replace
   `protected Trial() {}` with
   `@NoArgsConstructor(access = AccessLevel.PROTECTED)`; keep the private
   `Trial(String, String)` factory constructor hand-written (research.md
   §3) (depends on: T007)
-- [ ] T017 [P] [US3] Move
+- [X] T017 [P] [US3] Move
   `src/main/java/com/pjh/confucius/trial/TrialRepository.java` to
   `src/main/java/com/pjh/confucius/trial/domain/TrialRepository.java`
-- [ ] T018 [US3] Move
+- [X] T018 [US3] Move
   `src/main/java/com/pjh/confucius/trial/TrialController.java` to
   `src/main/java/com/pjh/confucius/trial/web/TrialController.java`;
   apply `@RequiredArgsConstructor` (depends on: T009, T010, T016, T017)
-- [ ] T019 [P] [US3] Extract `TrialController`'s inline nested DTO
+- [X] T019 [P] [US3] Extract `TrialController`'s inline nested DTO
   records (`CreateTrialRequest`, `CreateTrialResponse`,
   `JoinTrialRequest`, `MemberView`, `TrialStateResponse`,
   `SubmitStatementRequest`, `SubmitStatementResponse`) into individual
   files under
   `src/main/java/com/pjh/confucius/trial/web/dto/` (depends on: T018)
-- [ ] T020 [US3] Move
+- [X] T020 [US3] Move
   `src/main/java/com/pjh/confucius/trial/TrialService.java` to
   `src/main/java/com/pjh/confucius/trial/service/TrialService.java`;
   apply `@RequiredArgsConstructor` (depends on: T008, T016, T017)
-- [ ] T021 [P] [US3] Move
+- [X] T021 [P] [US3] Move
   `src/main/java/com/pjh/confucius/trial/TrialConflictException.java`
   and
   `src/main/java/com/pjh/confucius/trial/TrialNotFoundException.java`
   to `src/main/java/com/pjh/confucius/trial/service/exception/`
-- [ ] T022 [P] [US3] Move
+- [X] T022 [P] [US3] Move
   `src/main/java/com/pjh/confucius/statement/Statement.java` to
   `src/main/java/com/pjh/confucius/statement/domain/Statement.java`;
   replace `protected Statement() {}` with
   `@NoArgsConstructor(access = AccessLevel.PROTECTED)`; keep the private
   `Statement(Trial, UUID, String)` factory constructor hand-written
   (research.md §3)
-- [ ] T023 [P] [US3] Move
+- [X] T023 [P] [US3] Move
   `src/main/java/com/pjh/confucius/statement/StatementRepository.java`
   to
   `src/main/java/com/pjh/confucius/statement/domain/StatementRepository.java`
-- [ ] T024 [US3] Move
+- [X] T024 [US3] Move
   `src/main/java/com/pjh/confucius/statement/StatementService.java` to
   `src/main/java/com/pjh/confucius/statement/service/StatementService.java`;
   apply `@RequiredArgsConstructor` (depends on: T006, T022, T023)
-- [ ] T025 [P] [US3] Move
+- [X] T025 [P] [US3] Move
   `src/main/java/com/pjh/confucius/statement/StatementView.java` and
   `src/main/java/com/pjh/confucius/statement/StatementSubmissionResult.java`
   to `src/main/java/com/pjh/confucius/statement/service/dto/`
-- [ ] T026 [P] [US3] Move
+- [X] T026 [P] [US3] Move
   `src/main/java/com/pjh/confucius/member/Member.java` to
   `src/main/java/com/pjh/confucius/member/domain/Member.java`; replace
   `protected Member() {}` with
   `@NoArgsConstructor(access = AccessLevel.PROTECTED)`; keep the private
   `Member(String, String)` factory constructor hand-written (research.md
   §3)
-- [ ] T027 [P] [US3] Move
+- [X] T027 [P] [US3] Move
   `src/main/java/com/pjh/confucius/member/MemberRepository.java` to
   `src/main/java/com/pjh/confucius/member/domain/MemberRepository.java`
-- [ ] T028 [US3] Update every remaining import across `src/main/java`
+- [X] T028 [US3] Update every remaining import across `src/main/java`
   and `src/test/java` referencing the old flat paths for `Trial`,
   `TrialRepository`, `TrialController`, `TrialService`,
   `TrialConflictException`, `TrialNotFoundException`, `Statement`,
@@ -313,12 +313,62 @@ quickstart.md step 6 verified.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T029 Run the full quickstart.md validation scenario list (steps
+- [X] T029 Run the full quickstart.md validation scenario list (steps
   1–7) end to end
-- [ ] T030 Run
+- [X] T030 Run
   `./gradlew test --tests "com.pjh.confucius.trial.*" --tests "com.pjh.confucius.statement.*" --tests "com.pjh.confucius.auth.*" --tests "com.pjh.confucius.systemmessage.*" --tests "com.pjh.confucius.message.*"`
   and confirm all green, with the only expected diffs being updated
   import paths and the one assertion removed for FR-007 (SC-003)
+- [X] T031 [US4] Review finding (post-implementation): remove
+  `SubmitStatementResponse`'s `statements` field — no consumer builds UI
+  state from a POST response body instead of the WebSocket transcript it
+  already subscribes to for every other system message (spec.md FR-007
+  extended). Then, since the remaining `revealed` field had no consumer
+  either, drop the response body entirely —
+  `TrialController.submitStatement()` returns `ResponseEntity<Void>`,
+  matching `join`/`cancel`/`ready`; `StatementService.submit()` returns
+  `void`; `StatementSubmissionResult` and `SubmitStatementResponse` are
+  deleted (contracts/trial-api-changes.md)
+- [X] T032 [US3] Review finding (post-implementation): migrate
+  `TrialNotFoundException`/`TrialConflictException` from plain
+  `RuntimeException` to `platform/web/ApiException`, so they're handled
+  by the existing `GlobalExceptionHandler` instead of two per-controller
+  `@ExceptionHandler` methods duplicated in `TrialController` — the same
+  mechanism `auth`'s domain exceptions already use. Status codes
+  unchanged (404/409); error response body changes from empty to
+  `ErrorResponse` (`{"error": "TRIAL_NOT_FOUND"}` /
+  `{"error": "TRIAL_CONFLICT"}`) (spec.md FR-009,
+  contracts/trial-api-changes.md)
+- [X] T033 [US4] Review finding (post-implementation): remove
+  `GET /api/trials/{trialId}` entirely — `status`/`members`/
+  `unreadCount` are all derivable from the same WebSocket transcript
+  feed every other piece of trial state comes from, so a REST-polled
+  snapshot has no consumer any more than the statement content removed
+  in T031 did. Deleted `TrialController.get()`,
+  `TrialService.findOrThrow(UUID)`, `TrialStateResponse`, `MemberView`,
+  and `TrialController`'s now-unused `TrialMemberRepository`
+  dependency; deleted `TrialControllerUnreadCountIT` (no remaining
+  surface to test unread-count against — repository-level seq-advance
+  coverage stays in `ReadSeqFlushIT`); reworked
+  `TrialControllerAuthIT`'s attribution test to assert via
+  `TrialMemberRepository` directly instead of the removed endpoint
+  (spec.md FR-010, contracts/trial-api-changes.md)
+- [X] T034 [US3] Review finding (post-implementation): `trial/web/dto/`'s
+  request records (`CreateTrialRequest`, `JoinTrialRequest`,
+  `SubmitStatementRequest`) had zero Bean Validation annotations,
+  inconsistent with `auth/web/dto/`'s established `@NotBlank`/`@Size`/
+  `@Valid` convention. Added `@NotBlank @Size(max = 255)` to
+  `issueTitle`/`nickname` (matching the `VARCHAR(255)` columns in
+  `001-foundational-trial-tables.sql`) and `@NotBlank` to `content`
+  (matching the unbounded `TEXT` column — no `@Size`); added `@Valid` to
+  every `@RequestBody` parameter in `TrialController`. Also deleted
+  `TrialControllerAuthIT.trialIsAttributedToTheAuthenticatedMemberEvenIfABogusMemberIdIsSentInTheBody`
+  — structurally meaningless, since `CreateTrialRequest` has no
+  `memberId` field for a client to even attempt setting, and
+  `TrialController.create()` visibly derives `memberId` only from
+  `Authentication`, never the request body; stripped the test class
+  down to its one remaining, actually meaningful test
+  (`creatingATrialWithoutASessionIsRejected`)
 
 ---
 

@@ -1,9 +1,9 @@
-package com.pjh.confucius.auth.controller;
+package com.pjh.confucius.auth.web;
 
-import com.pjh.confucius.auth.controller.dto.*;
+import com.pjh.confucius.auth.web.dto.*;
 import com.pjh.confucius.auth.service.AuthService;
 import com.pjh.confucius.auth.service.SessionEstablisher;
-import com.pjh.confucius.member.Member;
+import com.pjh.confucius.member.domain.Member;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;

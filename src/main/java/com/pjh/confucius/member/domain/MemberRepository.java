@@ -1,4 +1,4 @@
-package com.pjh.confucius.member;
+package com.pjh.confucius.member.domain;
 
 import java.util.Optional;
 import java.util.UUID;

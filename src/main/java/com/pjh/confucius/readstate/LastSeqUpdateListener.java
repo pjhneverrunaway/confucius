@@ -2,7 +2,7 @@ package com.pjh.confucius.readstate;
 
 import com.pjh.confucius.message.TranscriptEntry;
 import com.pjh.confucius.message.TranscriptTopology;
-import com.pjh.confucius.trial.TrialRepository;
+import com.pjh.confucius.trial.domain.TrialRepository;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;

@@ -7,7 +7,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Thin KafkaTemplate wrapper, deliberately NOT outboxed unlike
- * SystemMessageRequestProducer (003-unread-tracking research.md §12's self-healing
+ * SystemMessageService (003-unread-tracking research.md §12's self-healing
  * argument) — a lost publish here just means that member's nonce
  * entries linger a bit longer; the next flush that genuinely advances
  * readSeq further will cover the same range again.

@@ -1,4 +1,4 @@
-package com.pjh.confucius.statement;
+package com.pjh.confucius.statement.domain;
 
 import java.util.List;
 import java.util.Optional;

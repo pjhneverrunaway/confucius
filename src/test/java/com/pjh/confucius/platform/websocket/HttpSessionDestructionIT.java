@@ -2,8 +2,8 @@ package com.pjh.confucius.platform.websocket;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pjh.confucius.member.Member;
-import com.pjh.confucius.member.MemberRepository;
+import com.pjh.confucius.member.domain.Member;
+import com.pjh.confucius.member.domain.MemberRepository;
 import com.pjh.confucius.test.AuthTestSupport;
 import com.pjh.confucius.test.LiquibaseSchema;
 import java.sql.Connection;

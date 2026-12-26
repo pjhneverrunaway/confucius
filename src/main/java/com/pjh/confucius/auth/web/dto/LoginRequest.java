@@ -1,4 +1,4 @@
-package com.pjh.confucius.auth.controller.dto;
+package com.pjh.confucius.auth.web.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

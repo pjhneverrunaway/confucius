@@ -1,7 +1,6 @@
-package com.pjh.confucius.member;
+package com.pjh.confucius.trial.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.pjh.confucius.trial.Trial;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -14,7 +13,9 @@ import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Trial-scoped participant (data-model.md TrialMember). Keyed by
@@ -26,6 +27,7 @@ import lombok.Getter;
 @Entity
 @Table(name = "trial_member")
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TrialMember {
 
     public enum Role {
@@ -72,9 +74,6 @@ public class TrialMember {
      */
     @Column(name = "read_seq", nullable = false)
     private long readSeq;
-
-    protected TrialMember() {
-    }
 
     private TrialMember(Trial trial, UUID memberId, String nickname, Role role) {
         this.trial = trial;

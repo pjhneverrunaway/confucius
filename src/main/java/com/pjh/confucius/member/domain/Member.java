@@ -1,4 +1,4 @@
-package com.pjh.confucius.member;
+package com.pjh.confucius.member.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,7 +7,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * The real, authenticated account behind what used to be a bare,
@@ -20,6 +22,7 @@ import lombok.Getter;
 @Entity
 @Table(name = "member")
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member {
 
     @Id
@@ -46,9 +49,6 @@ public class Member {
 
     @Column(name = "last_awarded_at")
     private Instant lastAwardedAt;
-
-    protected Member() {
-    }
 
     private Member(String email, String passwordHash) {
         this.email = email;

@@ -1,6 +1,6 @@
 package com.pjh.confucius.readstate;
 
-import com.pjh.confucius.member.TrialMemberRepository;
+import com.pjh.confucius.trial.domain.TrialMemberRepository;
 import com.pjh.confucius.message.NonceEvictionRequestProducer;
 import java.util.Map;
 import org.springframework.scheduling.annotation.Scheduled;

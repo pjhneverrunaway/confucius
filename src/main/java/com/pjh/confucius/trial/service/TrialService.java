@@ -1,31 +1,28 @@
-package com.pjh.confucius.trial;
+package com.pjh.confucius.trial.service;
 
-import com.pjh.confucius.member.TrialMember;
-import com.pjh.confucius.member.TrialMemberRepository;
 import com.pjh.confucius.systemmessage.SystemMessageService;
 import com.pjh.confucius.systemmessage.SystemMessageType;
+import com.pjh.confucius.trial.domain.Trial;
+import com.pjh.confucius.trial.domain.TrialMember;
+import com.pjh.confucius.trial.domain.TrialMemberRepository;
+import com.pjh.confucius.trial.domain.TrialRepository;
+import com.pjh.confucius.trial.service.exception.TrialConflictException;
+import com.pjh.confucius.trial.service.exception.TrialNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class TrialService {
 
     private final TrialRepository trialRepository;
     private final TrialMemberRepository trialMemberRepository;
     private final SystemMessageService systemMessageService;
-
-    public TrialService(
-            TrialRepository trialRepository,
-            TrialMemberRepository trialMemberRepository,
-            SystemMessageService systemMessageService) {
-        this.trialRepository = trialRepository;
-        this.trialMemberRepository = trialMemberRepository;
-        this.systemMessageService = systemMessageService;
-    }
 
     @Transactional
     public Trial create(String issueTitle, UUID memberId, String creatorNickname) {
@@ -42,9 +39,7 @@ public class TrialService {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
         rejectIfAlreadyOngoing(memberId);
         List<TrialMember> members = trialMemberRepository.findByTrialId(trialId);
-        if (members.size() >= 2) {
-            throw new TrialConflictException("Trial already has two members");
-        }
+        trial.assertCanAcceptNewMember(members.size());
         TrialMember invitee = trialMemberRepository.save(TrialMember.invitee(trial, memberId, inviteeNickname));
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
         systemMessageService.append(trialId, SystemMessageType.MEMBER_JOINED,
@@ -95,10 +90,5 @@ public class TrialService {
             throw new TrialConflictException("Trial already has two members");
         }
         trialRepository.delete(trial);
-    }
-
-    @Transactional(readOnly = true)
-    public Trial findOrThrow(UUID trialId) {
-        return trialRepository.findById(trialId).orElseThrow(TrialNotFoundException::new);
     }
 }

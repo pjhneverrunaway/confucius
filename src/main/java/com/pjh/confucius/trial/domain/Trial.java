@@ -1,5 +1,6 @@
-package com.pjh.confucius.trial;
+package com.pjh.confucius.trial.domain;
 
+import com.pjh.confucius.trial.service.exception.TrialConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,7 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Trial status is forward-only (data-model.md State Machine): no CANCELLED
@@ -18,6 +21,7 @@ import lombok.Getter;
 @Entity
 @Table(name = "trial")
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Trial {
 
     public enum Status {
@@ -53,9 +57,6 @@ public class Trial {
     @Column(name = "last_seq", nullable = false)
     private long lastSeq;
 
-    protected Trial() {
-    }
-
     private Trial(String issueTitle, String inviteToken) {
         this.issueTitle = issueTitle;
         this.inviteToken = inviteToken;
@@ -69,5 +70,11 @@ public class Trial {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public void assertCanAcceptNewMember(int currentMemberCount) {
+        if (currentMemberCount >= 2) {
+            throw new TrialConflictException("Trial already has two members");
+        }
     }
 }
