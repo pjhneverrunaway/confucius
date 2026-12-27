@@ -1,14 +1,14 @@
 package com.pjh.confucius.readstate;
 
-import com.pjh.confucius.member.TrialMemberRepository;
 import com.pjh.confucius.message.NonceEvictionRequestProducer;
+import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
 import java.util.Map;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Periodic flush of ReadSeqCache -> TrialMember.read_seq (research.md
- * §5) — 15s is a deliberately round "clearly not per-scroll, clearly
+ * Periodic flush of ReadSeqCache -> TrialMember.read_seq
+ * (003-unread-tracking research.md §5) — 15s is a deliberately round "clearly not per-scroll, clearly
  * not minutes" choice, not derived from a measured requirement.
  */
 @Component
@@ -37,7 +37,7 @@ public class ReadSeqFlushScheduler {
     /**
      * Shared with TrialDisconnectListener's defensive single-entry flush
      * — same idempotent GREATEST-based update, same conditional
-     * nonce-eviction trigger (research.md §10).
+     * nonce-eviction trigger (003-unread-tracking research.md §10).
      */
     void flushOne(ReadSeqKey key, long seq) {
         int rowsAffected = trialMemberRepository.advanceReadSeqIfGreater(key.trialId(), key.memberId(), seq);

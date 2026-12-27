@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * Produced to nonce-eviction-requested whenever a flush genuinely
  * advances a member's persisted readSeq (data-model.md nonceStore
- * lifecycle change; research.md §10).
+ * lifecycle change; 003-unread-tracking research.md §10).
  */
 public record NonceEvictionRequested(UUID trialId, UUID memberId, long upToSeq) {
 }

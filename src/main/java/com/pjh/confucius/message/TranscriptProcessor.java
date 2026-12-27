@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Processor API, not DSL (research.md §1): the dedup lookup, cache-aside
+ * Processor API, not DSL (002-trial-message-store research.md §1): the dedup lookup, cache-aside
  * seq assignment, conditional store write, and self-healing repair all
  * need direct, imperative access to two named state stores within one
  * record's processing.
@@ -82,7 +82,7 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
     }
 
     /**
-     * Three-way nonce branch (research.md §4): (1) nonce absent — fresh
+     * Three-way nonce branch (002-trial-message-store research.md §4): (1) nonce absent — fresh
      * write, assigns a new seq and marks the nonce seen; (2) nonce present
      * and messageStore already has an entry at that seq — pure delivery
      * retry, forward the existing entry, write nothing new; (3) nonce
@@ -91,8 +91,8 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
      * already-assigned seq, consuming no new seq. No exception from a
      * store write below is ever caught and swallowed — that would break
      * Kafka Streams' default LogAndFailProcessingExceptionHandler
-     * behavior the repair logic's safety story depends on (research.md
-     * §6; FR-008).
+     * behavior the repair logic's safety story depends on
+     * (002-trial-message-store research.md §6; 002-trial-message-store FR-008).
      */
     private void processChatMessageRequested(
             UUID trialId, Record<UUID, String> record, ChatMessageRequested requested) {
@@ -140,7 +140,7 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
      * logged here, never propagated: it must never reach Kafka Streams'
      * LogAndFailProcessingExceptionHandler, since a WebSocket hiccup has
      * nothing to do with the durability guarantee that handler protects
-     * (research.md §2).
+     * (003-unread-tracking research.md §2).
      */
     private void pushSafely(UUID trialId, Object pushPayload) {
         try {

@@ -2,7 +2,7 @@ package com.pjh.confucius.readstate;
 
 import com.pjh.confucius.message.TranscriptEntry;
 import com.pjh.confucius.message.TranscriptTopology;
-import com.pjh.confucius.trial.TrialRepository;
+import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -12,7 +12,7 @@ import tools.jackson.databind.ObjectMapper;
  * WebSocket push (already done synchronously inside TranscriptProcessor
  * before this ever sees the record), this is a genuine cross-system
  * write to Postgres, which is exactly why it stays isolated here
- * (research.md §1, §4).
+ * (003-unread-tracking research.md §1, §4).
  */
 @Component
 public class LastSeqUpdateListener {

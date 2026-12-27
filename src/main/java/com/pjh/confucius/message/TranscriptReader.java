@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * Read-side: ordered history for a trialId via Interactive Query against
  * the local messageStore — no network round-trip to the relational
- * datastore (contracts/message-store-api.md "Read"; FR-003).
+ * datastore (contracts/message-store-api.md "Read"; 002-trial-message-store FR-003).
  */
 @Component
 public class TranscriptReader {

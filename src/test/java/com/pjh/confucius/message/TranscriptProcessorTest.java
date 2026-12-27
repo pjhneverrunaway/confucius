@@ -19,8 +19,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * TopologyTestDriver (no broker needed) — deterministic proof of US3's
- * nonce dedup/self-healing repair logic (research.md §4/§7), including
- * FR-008's required repair test.
+ * nonce dedup/self-healing repair logic (002-trial-message-store
+ * research.md §4/§7), including 002-trial-message-store FR-008's required repair test.
  */
 class TranscriptProcessorTest {
 
@@ -92,7 +92,7 @@ class TranscriptProcessorTest {
         UUID memberId = UUID.randomUUID();
         NonceKey nonceKey = new NonceKey(trialId, memberId, "n-1");
 
-        // Pre-seed the partial-failure state FR-008 requires: nonce already
+        // Pre-seed the partial-failure state 002-trial-message-store FR-008 requires: nonce already
         // marked seen at seq 5, but messageStore has no entry there.
         nonceStore.put(nonceKey, 5L);
 

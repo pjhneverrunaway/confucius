@@ -11,7 +11,7 @@ import org.springframework.web.socket.messaging.SessionSubscribeEvent;
  * SessionDisconnectEvent only carries a session ID — this registry lets
  * TrialDisconnectListener resolve that back to (trialId, memberId),
  * captured here when the client subscribes to /topic/trials/{trialId}
- * (research.md §11). The client already knows both values at that point
+ * (003-unread-tracking research.md §11). The client already knows both values at that point
  * — it must have joined the trial to subscribe at all.
  */
 @Component

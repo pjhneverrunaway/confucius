@@ -59,6 +59,22 @@ there are uncommitted changes, the agent MUST remind the user to commit
 before moving on, and MUST suggest a ready-to-use commit message following
 the convention above based on what actually changed.
 
+## Database Schema Reference
+
+Liquibase changesets are additive history (`db/changelog/**/*.sql`) — they
+record what changed and when, not what a table looks like today. Whenever a
+changeset adds, alters, or drops a table, column, or constraint,
+`src/main/resources/db/changelog/CURRENT_SCHEMA.sql` MUST be updated in the
+same commit to reflect every affected table's new current shape, annotated
+with which changeset(s) produced it.
+
+Rationale: tracing a column's actual current type or constraint across an
+ever-growing chain of changelog files gets slower with every release.
+CURRENT_SCHEMA.sql exists so that question has one always-current answer
+instead of a multi-file trace — a guarantee that only holds if it's updated
+in lockstep with the changesets themselves, not treated as optional
+after-the-fact documentation.
+
 ## Governance
 
 This constitution supersedes any conflicting ad-hoc practice. Amendments require
@@ -72,4 +88,4 @@ New specs and plans SHOULD be checked against these principles before
 `/speckit-implement` runs; a deliberate exception MUST be noted in the relevant
 spec rather than silently ignored.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-26

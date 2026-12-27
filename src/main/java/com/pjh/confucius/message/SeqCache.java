@@ -9,7 +9,7 @@ import org.apache.kafka.streams.state.KeyValueStore;
 /**
  * Not durable, not changelog-backed, never needs to be (data-model.md
  * SeqCache) — any loss is repaired by one seekForPrev-style read against
- * messageStore on the next access for that trialId (research.md §3).
+ * messageStore on the next access for that trialId (002-trial-message-store research.md §3).
  * Plain HashMap, not ConcurrentHashMap: a Kafka Streams task processes
  * one partition single-threaded, so plain read-then-write is already
  * race-free.

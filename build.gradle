@@ -20,23 +20,42 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter:4.2.0'
 	implementation 'org.springframework.boot:spring-boot-starter-web:4.2.0'
+
 	implementation 'org.springframework.boot:spring-boot-starter-websocket:4.2.0'
+
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa:4.2.0'
+	runtimeOnly 'org.postgresql:postgresql:42.7.14'
+
+	// Spring Boot 4.x splits autoconfiguration into per-technology jars
+	// (spring-boot-data-redis, etc.) instead of one monolithic
+	// spring-boot-autoconfigure — spring-session-data-redis alone doesn't
+	// pull in a RedisConnectionFactory; the starter does
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis:4.2.0'
+
+	// Auth.
+	implementation 'org.springframework.session:spring-session-data-redis'
+	implementation 'org.springframework.boot:spring-boot-starter-security:4.2.0'
+	implementation 'org.springframework.boot:spring-boot-starter-mail:4.2.0'
+	implementation 'org.springframework.boot:spring-boot-starter-validation:4.2.0'
+
 	implementation 'org.springframework.boot:spring-boot-starter-kafka:4.2.0'
 	implementation 'org.apache.kafka:kafka-streams:4.4.0'
-	runtimeOnly 'org.postgresql:postgresql:42.7.14'
+
 	compileOnly 'org.projectlombok:lombok:1.18.48'
 	annotationProcessor 'org.projectlombok:lombok:1.18.48'
+
 	testImplementation 'org.springframework.boot:spring-boot-starter-test:4.2.0'
 	testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test:4.2.0'
 	testImplementation 'org.apache.kafka:kafka-streams-test-utils:4.4.0'
 	testImplementation 'org.testcontainers:kafka:1.21.4'
 	testImplementation 'org.testcontainers:postgresql:1.21.4'
 	testImplementation 'org.testcontainers:junit-jupiter:1.21.4'
-	// Applies db/changelog/db.changelog-master.yaml to ephemeral Testcontainers
-	// Postgres instances in tests (003-unread-tracking) — matches the version
-	// baked into liquibase-postgres.Dockerfile, used the same way in dev/ops.
+	// Matches the version baked into liquibase-postgres.Dockerfile, used the same way in dev/ops.
 	testImplementation 'org.liquibase:liquibase-core:5.0.2'
+	testImplementation 'org.springframework.security:spring-security-test'
+	// Embedded fake SMTP server for VerificationMailSender tests (004-auth
+	// research.md §9) — asserts against a real inbox without touching Gmail.
+	testImplementation 'com.icegreen:greenmail:2.1.3'
 	testCompileOnly 'org.projectlombok:lombok:1.18.48'
 	testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'

@@ -25,7 +25,7 @@ import org.springframework.kafka.core.ProducerFactory;
  * Topology built by message/TranscriptTopology into a running KafkaStreams
  * instance and owns its start/stop lifecycle. No Spring-Kafka
  * StreamsBuilder/DSL wiring here: this feature's topology is built with
- * the raw Processor API (research.md §1), which StreamsBuilder has no way
+ * the raw Processor API (002-trial-message-store research.md §1), which StreamsBuilder has no way
  * to express, so the KafkaStreams instance is constructed and started
  * directly from the Topology bean instead.
  *
@@ -73,7 +73,7 @@ public class KafkaStreamsConfig {
      * the same partition, same as the other two trialId-keyed topics
      * (verified empirically: inserting several rows across two trials and
      * consuming with print.key/print.partition showed every row for a
-     * given trial landing on one partition — research.md §12). Must exist
+     * given trial landing on one partition — 003-unread-tracking research.md §12). Must exist
      * before {@code KafkaStreams} starts, same reasoning as the other two
      * beans' Javadoc above: this is a Streams source topic too
      * (TranscriptTopology.OUTBOX_CDC_TOPIC), and it would otherwise only
@@ -100,9 +100,8 @@ public class KafkaStreamsConfig {
     /**
      * Keyed with {@link UUIDSerializer} to match {@code TranscriptTopology}'s
      * topics, whose keys are always a trialId (003-unread-tracking plan.md
-     * Project Structure). Used by {@code SystemMessageRequestProducer} and
-     * {@code NonceEvictionRequestProducer} to produce into those topics
-     * from outside the Streams topology itself.
+     * Project Structure). Used by {@code NonceEvictionRequestProducer} to
+     * produce into those topics from outside the Streams topology itself.
      */
     @Bean
     public KafkaTemplate<UUID, String> transcriptKafkaTemplate(KafkaProperties kafkaProperties) {

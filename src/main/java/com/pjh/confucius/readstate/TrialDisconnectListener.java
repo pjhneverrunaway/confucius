@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 /**
- * Defensive, not semantic (research.md §6): disconnect is a
+ * Defensive, not semantic (003-unread-tracking research.md §6): disconnect is a
  * network-layer event only, never a signal the member "stopped
  * reading" — this just persists whatever ReadSeqCache already holds
  * sooner than the next scheduled tick would.
