@@ -94,6 +94,20 @@ public class SecurityConfig {
      * session ever gets established here, this bean IS the real
      * registration mechanism, not a backup; SessionEstablisher calls it
      * directly.
+     *
+     * <p>Verified against spring-security-web source: given
+     * SessionEstablisher deletes the member's existing session BEFORE
+     * calling this strategy, ConcurrentSessionControlAuthenticationStrategy
+     * always sees a session count of 0 for that principal by the time it
+     * runs (always below maximumSessions(1)), so it returns immediately
+     * and never reaches its "mark excess sessions expired" branch;
+     * ConcurrentSessionFilter correspondingly never finds anything
+     * isExpired() in this app's actual login flow. Both are structurally
+     * inert here — kept anyway, not removed, since they're harmless and
+     * the wiring stays ready for a plausible future feature (e.g. an admin
+     * action that force-expires one specific session via
+     * SessionRegistry.expireNow() directly, bypassing this strategy —
+     * ConcurrentSessionFilter would be what actually enforces that).
      */
     @Bean
     public SessionAuthenticationStrategy sessionAuthenticationStrategy(SessionRegistry sessionRegistry) {

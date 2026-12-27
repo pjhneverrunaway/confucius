@@ -93,20 +93,45 @@ rejected outright, since it would only track sessions on the one instance
 handling a given login, silently failing to detect a session that exists
 on a different instance.
 
-**To verify during implementation**: (a) whether Spring Boot's Redis
-session auto-configuration defaults to the *indexed* repository
-(`RedisIndexedSessionRepository`, which implements
-`FindByIndexNameSessionRepository` — required for
-`SpringSessionBackedSessionRegistry` to resolve a principal's sessions at
-all) or the plain, non-indexed one, and whether `spring.session.redis.repository-type`
-needs to be set explicitly; (b) whether `SessionInformation.expireNow()`
-immediately deletes the Redis-backed session (firing `HttpSessionDestroyedEvent`
-right away, which §6 below depends on for *prompt* WS termination) or only
-marks it expired for lazy invalidation on that session's own next request —
-if it's the lazy variant, the old session's WS connection could outlive the
-new login by an unbounded amount of time, and the login path would need to
-proactively evict the old Redis session itself rather than trusting the
-registry's default timing.
+**Verified during implementation** (both items below resolved; no longer
+open):
+
+(a) Spring Boot's Redis session auto-configuration doesn't apply at
+all on this project's Spring Boot version (4.2.0) —
+`spring-boot-autoconfigure` ships no session-related auto-configuration
+whatsoever (there is no `FindByIndexNameSessionRepository` bean without
+further action), so `spring.session.redis.repository-type` would be a
+no-op regardless of its value. The indexed repository
+(`RedisIndexedSessionRepository`) is instead wired explicitly via
+`@EnableRedisIndexedHttpSession` on `SecurityConfig`, which is itself
+the YAML-equivalent declaration for this Spring Boot version — see that
+class's own Javadoc.
+
+(b) Confirmed lazy: `SessionInformation.expireNow()` (what
+`maximumSessions(1)` triggers via `ConcurrentSessionControlAuthenticationStrategy`)
+only flags the existing `SessionInformation` row — it does not delete
+the Redis-backed session. The actual invalidation (and any event firing)
+only happens once `ConcurrentSessionFilter` notices that flag, which
+happens on the *next request the stale session itself makes* — left
+as-is, a replaced device's WS connection could stay alive until that
+device happens to make another request, not promptly (SC-003). So
+`SessionEstablisher.establish()` takes the proactive-eviction path this
+question anticipated: it deletes the member's other existing sessions
+from the repository directly, first, before establishing the new one.
+That delete is what actually publishes Spring Session's
+`SessionDeletedEvent` synchronously (relative to the deleting request,
+not lazily) — `HttpSessionDestructionListener` reacts to it immediately.
+`maximumSessions(1)` + `ConcurrentSessionControlAuthenticationStrategy`/
+`ConcurrentSessionFilter` stay configured as a defensive backstop, not
+the primary mechanism anymore — and, given the delete-first order, they
+are now structurally a no-op in this app's actual login flow (verified
+against `spring-security-web` source: the strategy always sees a
+session count of 0 for that principal by the time it runs, since the
+delete already ran). Kept rather than removed: harmless, and the wiring
+stays ready if a future feature (e.g. an admin force-logout action)
+calls `SessionRegistry.expireNow()` directly. See `SessionEstablisher`'s
+own Javadoc and `wiki/Auth Session Architecture.md` for the full
+writeup.
 
 ## §5. WS single-connection enforcement: local in-process map, not Redis
 

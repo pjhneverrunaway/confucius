@@ -143,6 +143,35 @@ directly, and its own `exception/` for domain exceptions. Every service
 and controller uses Lombok-generated constructor injection
 (`@RequiredArgsConstructor`) instead of a hand-written one.
 
+**Revised on further review — the `statement` module merges into
+`trial`, and `domain/`/`service/`/`web/dto/` split further by feature**:
+`Statement` has no existence outside the `Trial` aggregate it belongs
+to, so the standalone `statement/` top-level package is removed
+entirely and folded into `trial/`. Once two features (`trial`,
+`statement`) share one module, dumping all of `trial/domain/`'s
+entities into one flat folder stops matching this story's own goal of
+making a module's shape legible at a glance — so `domain/`, `service/`,
+and `web/dto/` each gain a second layer of per-feature subfolders:
+
+```
+trial/
+  domain/{trial,trialmember,statement}/
+  service/{trial,statement}/    (+ trial/'s own exception/, statement/'s own dto/)
+  web/TrialController.java      (stays un-nested — it genuinely serves both features
+                                  through one REST resource, not two independent ones)
+  web/dto/{trial,statement}/
+```
+
+`TrialMember` has no dedicated service or controller of its own (it's
+managed entirely through `TrialService`), so it only gets a `domain/`
+subfolder, not `service/`/`web/` ones. `TrialConflictException`/
+`TrialNotFoundException` stay as one shared pair under
+`trial/service/trial/exception/`, not duplicated per feature —
+`StatementService` already reused them before this split and continues
+to via a plain cross-feature import, since they originate from
+`Trial`'s own domain logic (the aggregate root's existence/seating
+rules), not from `Statement`'s.
+
 **Why `domain/` holds the repository, not just the entity**: This
 project is permanently committed to Spring Data JPA — there is no
 intention of ever swapping it for a different persistence mechanism,
@@ -209,11 +238,14 @@ established elsewhere. Testable independently of User Story 1, 2, and 4.
    constructor is Lombok-generated (`@NoArgsConstructor(access = AccessLevel.PROTECTED)`),
    while any private constructor behind a static factory remains
    hand-written.
-3. **Given** the `trial` and `statement` modules, **When** inspecting
-   their package layout, **Then** each has `domain/` (entity +
-   repository together), `web/` (controller + `dto/`), and `service/`
-   (business logic + its own `dto/` for non-wire result objects, +
-   `exception/` for domain exceptions).
+3. **Given** the codebase after this story, **When** inspecting
+   `src/main/java/com/pjh/confucius/`, **Then** there is no standalone
+   `statement/` top-level package — it is merged into `trial/`, split
+   by feature as `trial/domain/{trial,trialmember,statement}/`,
+   `trial/service/{trial,statement}/` (+ `trial/`'s own `exception/`,
+   `statement/`'s own `dto/`), and `trial/web/dto/{trial,statement}/`,
+   with `TrialController` itself staying un-nested directly under
+   `trial/web/`.
 4. **Given** the `auth` module, **When** inspecting its package layout,
    **Then** `auth/controller/` and `auth/controller/dto/` no longer
    exist — they are `auth/web/` and `auth/web/dto/`.
@@ -397,14 +429,24 @@ passes with no assertion changes (only import-path changes).
   directly, and `exception/` for domain exceptions). The `auth` module
   MUST be renamed from `controller/` to `web/` to match this convention
   consistently, since `web/` — not `controller/` — is the convention
-  going forward.
+  going forward. Revised on further review: the standalone `statement`
+  module MUST merge into `trial` (a `Statement` has no existence outside
+  the `Trial` aggregate), and `trial`'s `domain/`, `service/`, and
+  `web/dto/` MUST each split further into per-feature subfolders
+  (`{trial,trialmember,statement}` under `domain/`, `{trial,statement}`
+  under `service/` and `web/dto/`) now that one module spans two
+  features — see User Story 3's revised description for the exact
+  layout and the rationale for which parts do and don't get this second
+  split (`TrialController` itself; the shared `TrialConflictException`/
+  `TrialNotFoundException` pair).
 - **FR-006**: This refactor MUST NOT change any externally observable API
   contract — request/response shapes, URLs, status codes, or the
   persisted database schema — except for the timing correction in FR-001
   (system-message delivery moving from before to after the triggering
   change is durably committed, per User Story 1), the response-body
-  removal and endpoint removal in FR-007/FR-010, and the error-body
-  standardization in FR-009.
+  removal and endpoint removal in FR-007/FR-010, the error-body
+  standardization in FR-009, and the column-width/key-shape changes in
+  FR-014.
 - **FR-007**: `TrialController.submitStatement()` MUST NOT return
   statement content in its response body — it returns
   `ResponseEntity<Void>`, same as `join`/`cancel`/`ready`, since the
@@ -439,9 +481,44 @@ passes with no assertion changes (only import-path changes).
   accepting one MUST mark it `@Valid` — a module-layout refactor that
   converges every module onto one package convention (User Story 3)
   but leaves one module's DTOs unvalidated isn't actually converged.
-  `issueTitle`/`nickname` get `@Size(max = 255)`, matching their
-  `VARCHAR(255)` columns (`001-foundational-trial-tables.sql`);
-  `content` gets no `@Size`, matching its unbounded `TEXT` column.
+  `issueTitle` gets `@Size(max = 50)`, `nickname` gets
+  `@Size(max = 16)` (both revised on further review — see FR-014 —
+  from the original `@Size(max = 255)` matching the columns' original,
+  unreasoned `VARCHAR(255)` default); `content` gets no `@Size`,
+  matching its unbounded `TEXT` column.
+- **FR-012**: Any service method with 3+ parameters, or with two or
+  more parameters of the same type that could be silently swapped at a
+  call site with nothing to catch it at compile time, MUST take a
+  single `*Command` record (under that service's own `service/.../dto/`
+  subfolder) instead of positional primitives. This is threshold-based,
+  not blanket: a single-parameter or type-unambiguous method (e.g.
+  `TrialService.cancel(UUID trialId)`, `TrialService.ready(UUID trialId, UUID memberId)`)
+  keeps plain primitives — wrapping those too would be ceremony with no
+  corresponding safety or readability gain, the same category of
+  over-engineering this project has already rejected elsewhere (no
+  per-method use-case classes). `TrialService.create()`/`join()` and
+  `StatementService.submit()` meet the threshold today
+  (`CreateTrialCommand`, `JoinTrialCommand`, `SubmitStatementCommand`).
+- **FR-013**: `Statement.trial` and `TrialMember.trial`'s `@JsonIgnore`
+  MUST be removed — it existed only as a guard against accidentally
+  serializing a lazy Hibernate proxy if an entity were ever returned
+  directly from a controller, but entities are never returned directly
+  in this codebase (every response maps through a dedicated DTO), so
+  the guard has nothing to protect against.
+- **FR-014**: `trial.issue_title` MUST narrow from `VARCHAR(255)` to
+  `VARCHAR(50)`, and `trial_member.nickname` MUST narrow from
+  `VARCHAR(255)` to `VARCHAR(16)` — both were the generic default from
+  `001-trial-lifecycle`'s foundational migration, never a reasoned
+  limit (`005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql`).
+  `statement` MUST gain a `(trial_id, member_id)` composite primary key
+  in place of its original surrogate `id` column and the now-redundant
+  `uk_statement_trial_member` unique constraint, matching
+  `trial_member`'s existing key shape — nothing ever read `statement.id`
+  (no FK targeted it, no code called `getId()`/`findById` on it), and
+  the composite key already enforced the same uniqueness
+  (`005-code-structure-refactor/002-statement-composite-key.sql`). Both
+  changesets MUST be reflected in `CURRENT_SCHEMA.sql` per the
+  constitution's Database Schema Reference requirement.
 
 ### Key Entities
 
@@ -461,7 +538,21 @@ passes with no assertion changes (only import-path changes).
   logic + its own non-wire `dto/` + `exception/`). Renamed from the
   original `controller/`-based convention (`auth` itself is renamed to
   match), treated as the pattern every module converges toward as this
-  refactor effort continues.
+  refactor effort continues. Revised further: `statement` merges into
+  `trial` (no existence outside the `Trial` aggregate), and `trial`'s
+  `domain/`, `service/`, and `web/dto/` each split by feature
+  (`{trial,trialmember,statement}`/`{trial,statement}`/`{trial,statement}`
+  respectively) now that one module spans two features (FR-005).
+- **CreateTrialCommand / JoinTrialCommand / SubmitStatementCommand**:
+  New service-layer command records replacing positional primitive
+  parameters on `TrialService.create()`/`join()` and
+  `StatementService.submit()`, closing a same-type-parameter swap risk
+  (FR-012).
+- **Statement / TrialMember**: Lose `@JsonIgnore` on their `trial`
+  association — never exercised, since nothing in this codebase returns
+  an entity directly from a controller (FR-013). `statement` additionally
+  gains a `(trial_id, member_id)` composite primary key in place of its
+  unused surrogate `id` (FR-014).
 - **TrialController**: Loses `get()` (`GET /api/trials/{trialId}`)
   entirely, and with it its `TrialMemberRepository` dependency — status,
   members, and unread-count are all derivable from the WebSocket
@@ -502,7 +593,12 @@ passes with no assertion changes (only import-path changes).
 - **SC-005**: Every module touched by User Story 3 has its code split
   into `domain/`, `web/` (+ `dto/`), and `service/` (+ `dto/`,
   `exception/`) subpackages, including `auth` itself renamed from
-  `controller/` to `web/`, verifiable by directory listing.
+  `controller/` to `web/`, verifiable by directory listing. There is no
+  standalone `statement/` top-level package — `trial/domain/`,
+  `trial/service/`, and `trial/web/dto/` each further split into
+  `{trial,trialmember,statement}`/`{trial,statement}`/`{trial,statement}`
+  subfolders respectively, with `TrialController` itself staying
+  un-nested directly under `trial/web/`.
 - **SC-006**: `TrialController` has no `GET /api/trials/{trialId}`
   endpoint and no `TrialMemberRepository` dependency; `TrialService` has
   no `findOrThrow(UUID)` method; `submitStatement()` returns
@@ -510,9 +606,9 @@ passes with no assertion changes (only import-path changes).
   `SubmitStatementResponse`, or `StatementSubmissionResult` exist in the
   codebase (verifiable by reading `trial/web/` and `trial/service/`).
 - **SC-007**: `TrialMember`, `TrialMemberId`, and `TrialMemberRepository`
-  are found under `trial/domain/`, not `member/`, and the `member`
-  package contains only `Member`-related code (verifiable by directory
-  listing).
+  are found under `trial/domain/trialmember/`, not `member/`, and the
+  `member` package contains only `Member`-related code (verifiable by
+  directory listing).
 - **SC-008**: `TrialController` has zero `@ExceptionHandler` methods;
   `TrialNotFoundException`/`TrialConflictException` extend `ApiException`
   and are mapped exclusively by `GlobalExceptionHandler`, same as every
@@ -522,7 +618,17 @@ passes with no assertion changes (only import-path changes).
   target carries at least one Bean Validation annotation, and every
   `TrialController` method accepting one is marked `@Valid` (verifiable
   by reading `trial/web/dto/` and `TrialController`'s method
+  signatures). `issueTitle` is `@Size(max = 50)`, `nickname` is
+  `@Size(max = 16)`.
+- **SC-010**: `TrialService.create()`/`join()` and
+  `StatementService.submit()` each take a single `*Command` record
+  parameter, not positional primitives; `TrialService.cancel()`/`ready()`
+  still take plain primitives (verifiable by reading their method
   signatures).
+- **SC-011**: Neither `Statement.trial` nor `TrialMember.trial` carries
+  `@JsonIgnore` (verifiable by reading both classes); `statement`'s
+  primary key is `(trial_id, member_id)`, with no `id` column and no
+  `uk_statement_trial_member` constraint, matching `CURRENT_SCHEMA.sql`.
 
 ## Assumptions
 

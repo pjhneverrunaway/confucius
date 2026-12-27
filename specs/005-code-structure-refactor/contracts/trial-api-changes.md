@@ -1,11 +1,12 @@
 # Trial API Contract Changes
 
-This refactor is internal-structure-only (spec.md FR-006) with five
+This refactor is internal-structure-only (spec.md FR-006) with six
 externally observable changes: one endpoint removal and two response-
 body removals eliminate content duplicated by the WebSocket transcript
 feed; one standardizes error bodies; one adds request validation where
-none existed before. None of the remaining endpoints change path,
-method, or status code for a well-formed request.
+none existed before; one narrows two column widths accordingly. None
+of the remaining endpoints change path, method, or status code for a
+well-formed request.
 
 ## GET /api/trials/{trialId} — removed entirely
 
@@ -88,7 +89,7 @@ domain exceptions (`EmailAlreadyRegisteredException`,
 `MemberAlreadyVerifiedException`, `VerificationCodeInvalidException`).
 
 **After**: both now extend `ApiException`
-(`trial/service/exception/TrialNotFoundException.java`,
+(`trial/service/trial/exception/TrialNotFoundException.java`,
 `TrialConflictException.java`), handled generically by the existing
 `GlobalExceptionHandler` — no per-controller `@ExceptionHandler` left in
 `TrialController`. Status codes are unchanged (404, 409); the response
@@ -118,7 +119,10 @@ than the `VARCHAR(255)` columns they're persisted into
 blank value or fail at the database with a generic 500, never a
 client-actionable 400.
 
-**After**: `issueTitle`/`nickname` get `@NotBlank @Size(max = 255)`;
+**After**: `issueTitle` gets `@NotBlank @Size(max = 50)`, `nickname`
+gets `@NotBlank @Size(max = 16)` (both revised on further review, see
+"Column width narrowing" below — originally `@Size(max = 255)`,
+matching the columns' original, unreasoned `VARCHAR(255)` default);
 `content` gets `@NotBlank` only (its `statement.content` column is
 unbounded `TEXT`, so no `@Size`). Every `@RequestBody` parameter in
 `TrialController` is now `@Valid`. A blank or oversized field now
@@ -128,3 +132,16 @@ a new, previously-impossible 400 response for input that used to
 either pass through or 500, matching the one validation convention
 `auth` already established rather than leaving `trial` as the one
 module without it.
+
+## Column width narrowing (new)
+
+**Before**: `trial.issue_title` and `trial_member.nickname` were both
+`VARCHAR(255)` — the generic default from `001-trial-lifecycle`'s
+foundational migration, never a reasoned limit.
+
+**After**: `issue_title` is `VARCHAR(50)`, `nickname` is `VARCHAR(16)`
+(`005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql`).
+No path/method/status-code change; a title or nickname longer than the
+new limit now fails Bean Validation (400) before ever reaching the
+database, instead of being silently truncated or accepted at 255
+characters.

@@ -369,6 +369,60 @@ quickstart.md step 6 verified.
   `Authentication`, never the request body; stripped the test class
   down to its one remaining, actually meaningful test
   (`creatingATrialWithoutASessionIsRejected`)
+- [X] T035 [US3] Review finding (post-implementation): narrow
+  `trial.issue_title` from `VARCHAR(255)` to `VARCHAR(50)` and
+  `trial_member.nickname` from `VARCHAR(255)` to `VARCHAR(16)` — both
+  were the generic default from `001-trial-lifecycle`'s foundational
+  migration, never a reasoned limit; matching `@Size` tightened on
+  `CreateTrialRequest`/`JoinTrialRequest`
+  (`005-code-structure-refactor/001-narrow-issue-title-and-nickname.sql`).
+  Give `statement` a `(trial_id, member_id)` composite primary key,
+  dropping the unused surrogate `id` column and the now-redundant
+  `uk_statement_trial_member` constraint — nothing ever read
+  `statement.id`, and the composite key already enforced the same
+  uniqueness; matches `trial_member`'s existing key shape exactly: new
+  `StatementId` embeddable, `Statement.id` becomes `@EmbeddedId`,
+  `StatementRepository` keyed by `StatementId` instead of `UUID`
+  (`005-code-structure-refactor/002-statement-composite-key.sql`).
+  `CURRENT_SCHEMA.sql` updated to match (spec.md FR-014)
+- [X] T036 [US3] Review finding (post-implementation): merge the
+  standalone `statement/` module into `trial/` (a `Statement` has no
+  existence outside the `Trial` aggregate it belongs to), and split
+  `trial/domain/`, `trial/service/`, and `trial/web/dto/` further by
+  feature instead of one flat folder per layer:
+  `trial/domain/{trial,trialmember,statement}/`,
+  `trial/service/{trial,statement}/` (+ `trial/`'s own `exception/`,
+  `statement/`'s own `dto/`), `trial/web/dto/{trial,statement}/`.
+  `TrialController` stays a single, un-nested class at `trial/web/` —
+  it genuinely serves both features (create/join/cancel/ready plus
+  submit-statement) through one REST resource, so splitting it into two
+  controller classes would misrepresent that as two independent
+  resources; only its DTOs split by feature. `TrialConflictException`/
+  `TrialNotFoundException` stay as one shared pair under
+  `trial/service/trial/exception/` rather than being duplicated per
+  feature — `StatementService` already reused them before this change
+  and continues to, via a plain cross-feature import; they originate
+  from `Trial`'s own domain logic, not from `Statement`'s (spec.md
+  FR-005)
+- [X] T037 [US3] Review finding (post-implementation): introduce
+  `*Command` records for service methods with 3+ params, or same-type
+  params that could be silently swapped at a call site with nothing to
+  catch it at compile time — `TrialService.create()`/`join()`'s two
+  `String` params (`issueTitle`/`creatorNickname`,
+  `inviteeNickname`/no same-type risk but 3 params) and
+  `StatementService.submit()`'s 3 params. Threshold-based, not blanket:
+  `TrialService.cancel(UUID trialId)` and
+  `TrialService.ready(UUID trialId, UUID memberId)` keep plain
+  primitives. New `CreateTrialCommand`/`JoinTrialCommand`
+  (`trial/service/trial/dto/`), `SubmitStatementCommand`
+  (`trial/service/statement/dto/`) (spec.md FR-012)
+- [X] T038 [US3] Review finding (post-implementation): remove
+  `@JsonIgnore` from `Statement.trial` and `TrialMember.trial` — it
+  guarded against accidentally serializing a lazy Hibernate proxy if an
+  entity were ever returned directly from a controller, but entities
+  are never returned directly in this codebase (every response maps
+  through a dedicated DTO), so the guard had nothing to protect against
+  (spec.md FR-013)
 
 ---
 
