@@ -16,6 +16,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Trial-scoped participant (data-model.md TrialMember). Keyed by
@@ -59,6 +60,7 @@ public class TrialMember {
     @Column(nullable = false)
     private Role role;
 
+    @Setter
     @Column(name = "ready_at")
     private Instant readyAt;
 
@@ -97,7 +99,4 @@ public class TrialMember {
         return id.memberId();
     }
 
-    public void setReadyAt(Instant readyAt) {
-        this.readyAt = readyAt;
-    }
 }

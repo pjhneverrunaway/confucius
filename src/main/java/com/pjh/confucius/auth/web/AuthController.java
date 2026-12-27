@@ -45,7 +45,9 @@ public class AuthController {
     public ResponseEntity<Void> verify(
             @Valid @RequestBody VerifyRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Member member = authService.verify(request.email(), request.code());
+
         sessionEstablisher.establish(authenticationFor(member), httpRequest, httpResponse);
+
         return ResponseEntity.ok().build();
     }
 
@@ -61,7 +63,9 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Authentication authenticated = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
+
         sessionEstablisher.establish(authenticated, httpRequest, httpResponse);
+
         return ResponseEntity.ok().build();
     }
 

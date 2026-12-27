@@ -29,25 +29,34 @@ public class TrialService {
     @Transactional
     public Trial create(CreateTrialCommand command) {
         rejectIfAlreadyOngoing(command.memberId());
+
         Trial trial = trialRepository.save(Trial.create(command.issueTitle(), UUID.randomUUID().toString()));
         TrialMember creator =
                 trialMemberRepository.save(TrialMember.creator(trial, command.memberId(), command.creatorNickname()));
+
         systemMessageService.append(trial.getId(), SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", creator.getMemberId(), "role", creator.getRole()));
+
         return trial;
     }
 
     @Transactional
     public TrialMember join(JoinTrialCommand command) {
         Trial trial = trialRepository.lockById(command.trialId()).orElseThrow(TrialNotFoundException::new);
+
         rejectIfAlreadyOngoing(command.memberId());
+
         List<TrialMember> members = trialMemberRepository.findByTrialId(command.trialId());
         trial.assertCanAcceptNewMember(members.size());
+
         TrialMember invitee =
                 trialMemberRepository.save(TrialMember.invitee(trial, command.memberId(), command.inviteeNickname()));
+
         trial.setStatus(Trial.Status.WAITING_FOR_READY);
+
         systemMessageService.append(command.trialId(), SystemMessageType.MEMBER_JOINED,
                 Map.of("memberId", invitee.getMemberId(), "role", invitee.getRole()));
+
         return invitee;
     }
 
@@ -65,12 +74,15 @@ public class TrialService {
     @Transactional
     public TrialMember ready(UUID trialId, UUID memberId) {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
+
         List<TrialMember> members = trialMemberRepository.findByTrialId(trialId);
+
         TrialMember member = members.stream()
                 .filter(m -> m.getMemberId().equals(memberId))
                 .findFirst()
                 .orElseThrow(TrialNotFoundException::new);
         member.setReadyAt(Instant.now());
+
         systemMessageService.append(trialId, SystemMessageType.MEMBER_READY, Map.of("memberId", memberId));
 
         boolean allReady = members.size() == 2 && members.stream().allMatch(m -> m.getReadyAt() != null);
@@ -78,6 +90,7 @@ public class TrialService {
             trial.setStatus(Trial.Status.STATEMENTS_PENDING);
             systemMessageService.append(trialId, SystemMessageType.TRIAL_STARTED, Map.of());
         }
+
         return member;
     }
 
@@ -90,9 +103,12 @@ public class TrialService {
     @Transactional
     public void cancel(UUID trialId) {
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
+
         if (trial.getStatus() != Trial.Status.WAITING_FOR_SECOND_MEMBER) {
             throw new TrialConflictException("Trial already has two members");
         }
+
         trialRepository.delete(trial);
     }
+
 }

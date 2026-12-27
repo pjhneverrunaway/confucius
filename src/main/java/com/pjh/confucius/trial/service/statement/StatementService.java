@@ -37,6 +37,7 @@ public class StatementService {
     public void submit(SubmitStatementCommand command) {
         UUID trialId = command.trialId();
         UUID memberId = command.memberId();
+
         Trial trial = trialRepository.lockById(trialId).orElseThrow(TrialNotFoundException::new);
         if (statementRepository.existsById(new StatementId(trialId, memberId))) {
             throw new TrialConflictException("Member already submitted a statement for this trial");

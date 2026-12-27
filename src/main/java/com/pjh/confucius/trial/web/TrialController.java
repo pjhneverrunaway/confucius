@@ -46,7 +46,9 @@ public class TrialController {
             @Valid @RequestBody CreateTrialRequest request, Authentication authentication) {
         Trial trial = trialService.create(
                 new CreateTrialCommand(request.issueTitle(), memberId(authentication), request.nickname()));
+
         String inviteLink = "/trials/" + trial.getId() + "/join?token=" + trial.getInviteToken();
+
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CreateTrialResponse(trial.getId(), inviteLink));
     }

@@ -13,6 +13,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Trial status is forward-only (data-model.md State Machine): no CANCELLED
@@ -39,6 +40,7 @@ public class Trial {
     @Column(name = "issue_title", nullable = false)
     private String issueTitle;
 
+    @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
@@ -66,10 +68,6 @@ public class Trial {
 
     public static Trial create(String issueTitle, String inviteToken) {
         return new Trial(issueTitle, inviteToken);
-    }
-
-    public void setStatus(Status status) {
-        this.status = status;
     }
 
     public void assertCanAcceptNewMember(int currentMemberCount) {

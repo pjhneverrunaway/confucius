@@ -44,10 +44,13 @@ public class SessionEstablisher {
 
     public void establish(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         deleteExistingSessionsFor(authentication.getName());
+
         sessionAuthenticationStrategy.onAuthentication(authentication, request, response);
+
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
+
         securityContextRepository.saveContext(context, request, response);
     }
 
