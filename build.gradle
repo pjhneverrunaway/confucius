@@ -44,6 +44,12 @@ dependencies {
 	compileOnly 'org.projectlombok:lombok:1.18.48'
 	annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
+	// Loads .env into the Spring Environment for local dev only (GMAIL_USERNAME/
+	// GMAIL_APP_PASSWORD) — developmentOnly so it's excluded from the production
+	// jar; a real deployment supplies env vars directly, not via a .env file.
+	implementation platform('me.paulschwarz:spring-dotenv-bom:5.1.0')
+	developmentOnly 'me.paulschwarz:springboot4-dotenv'
+
 	testImplementation 'org.springframework.boot:spring-boot-starter-test:4.2.0'
 	testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test:4.2.0'
 	testImplementation 'org.apache.kafka:kafka-streams-test-utils:4.4.0'
