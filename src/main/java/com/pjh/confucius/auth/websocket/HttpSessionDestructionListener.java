@@ -1,4 +1,4 @@
-package com.pjh.confucius.auth.websocket.service;
+package com.pjh.confucius.auth.websocket;
 
 import org.springframework.context.event.EventListener;
 import org.springframework.session.events.SessionDestroyedEvent;

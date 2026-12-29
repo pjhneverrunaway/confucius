@@ -1,7 +1,7 @@
 package com.pjh.confucius.platform.websocket;
 
-import com.pjh.confucius.auth.websocket.service.HttpSessionIdHandshakeInterceptor;
-import com.pjh.confucius.auth.websocket.service.SingleSessionWebSocketHandlerDecoratorFactory;
+import com.pjh.confucius.auth.websocket.HttpSessionIdHandshakeInterceptor;
+import com.pjh.confucius.auth.websocket.SingleSessionWebSocketHandlerDecoratorFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;

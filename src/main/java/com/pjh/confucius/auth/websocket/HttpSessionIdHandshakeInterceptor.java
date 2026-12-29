@@ -1,4 +1,4 @@
-package com.pjh.confucius.auth.websocket.service;
+package com.pjh.confucius.auth.websocket;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;

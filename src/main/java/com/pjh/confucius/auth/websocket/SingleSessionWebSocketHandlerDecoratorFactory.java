@@ -1,4 +1,4 @@
-package com.pjh.confucius.auth.websocket.service;
+package com.pjh.confucius.auth.websocket;
 
 import java.security.Principal;
 import java.util.Map;
