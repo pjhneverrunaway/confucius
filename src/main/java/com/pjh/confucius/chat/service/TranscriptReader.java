@@ -1,11 +1,13 @@
-package com.pjh.confucius.chat.transcript.service;
+package com.pjh.confucius.chat.service;
 
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptKey;
-import com.pjh.confucius.chat.transcript.topology.TranscriptProcessor;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.model.TranscriptKey;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import com.pjh.confucius.chat.service.exception.StoreRestoringException;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StoreQueryParameters;

@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.service;
+package com.pjh.confucius.chat.service.exception;
 
 /**
  * Thrown by TranscriptReader.readHistory() when the local store is still

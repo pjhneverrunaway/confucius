@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.model;
+package com.pjh.confucius.chat.model;
 
 /**
  * Extracted from the now-deleted SystemMessage JPA entity so this

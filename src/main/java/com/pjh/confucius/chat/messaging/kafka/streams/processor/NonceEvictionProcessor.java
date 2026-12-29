@@ -1,8 +1,8 @@
-package com.pjh.confucius.chat.nonce;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
-import com.pjh.confucius.chat.nonce.dto.NonceEvictionRequested;
-import com.pjh.confucius.chat.nonce.model.NonceKey;
-import com.pjh.confucius.chat.transcript.topology.TranscriptProcessor;
+import com.pjh.confucius.chat.dto.NonceEvictionRequested;
+import com.pjh.confucius.chat.model.NonceKey;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

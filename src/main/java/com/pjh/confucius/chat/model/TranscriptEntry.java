@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.model;
+package com.pjh.confucius.chat.model;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;

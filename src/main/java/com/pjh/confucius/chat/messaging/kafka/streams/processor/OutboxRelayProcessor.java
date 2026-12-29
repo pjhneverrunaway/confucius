@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.topology;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

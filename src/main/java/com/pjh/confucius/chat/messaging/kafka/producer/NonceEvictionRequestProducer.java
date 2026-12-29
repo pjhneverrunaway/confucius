@@ -1,7 +1,7 @@
-package com.pjh.confucius.chat.nonce;
+package com.pjh.confucius.chat.messaging.kafka.producer;
 
-import com.pjh.confucius.chat.nonce.dto.NonceEvictionRequested;
-import com.pjh.confucius.chat.transcript.topology.TranscriptTopology;
+import com.pjh.confucius.chat.dto.NonceEvictionRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.core.KafkaTemplate;

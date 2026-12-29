@@ -1,6 +1,6 @@
-package com.pjh.confucius.chat.transcript.dto;
+package com.pjh.confucius.chat.dto;
 
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
+import com.pjh.confucius.chat.model.SystemMessageType;
 import java.util.Map;
 import java.util.UUID;
 

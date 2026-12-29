@@ -1,7 +1,7 @@
-package com.pjh.confucius.chat.transcript.service;
+package com.pjh.confucius.chat.service;
 
-import com.pjh.confucius.chat.transcript.dto.SystemMessageRequested;
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
+import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.model.SystemMessageType;
 import com.pjh.confucius.outbox.OutboxEvent;
 import com.pjh.confucius.outbox.OutboxEventRepository;
 import java.util.Map;

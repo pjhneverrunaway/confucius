@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptKey;
-import com.pjh.confucius.chat.transcript.service.TranscriptReader;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.model.TranscriptKey;
+import com.pjh.confucius.chat.service.TranscriptReader;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;

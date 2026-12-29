@@ -1,7 +1,7 @@
 package com.pjh.confucius.trial.service.trial;
 
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
-import com.pjh.confucius.chat.transcript.service.SystemMessageService;
+import com.pjh.confucius.chat.model.SystemMessageType;
+import com.pjh.confucius.chat.service.SystemMessageService;
 import com.pjh.confucius.trial.domain.trial.Trial;
 import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import com.pjh.confucius.trial.domain.trialmember.TrialMember;

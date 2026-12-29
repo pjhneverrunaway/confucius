@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.nonce.dto;
+package com.pjh.confucius.chat.dto;
 
 import java.util.UUID;
 

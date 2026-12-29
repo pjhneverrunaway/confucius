@@ -1,6 +1,6 @@
 package com.pjh.confucius.chat.readstate;
 
-import com.pjh.confucius.chat.nonce.NonceEvictionRequestProducer;
+import com.pjh.confucius.chat.messaging.kafka.producer.NonceEvictionRequestProducer;
 import com.pjh.confucius.chat.readstate.model.ReadSeqKey;
 import com.pjh.confucius.trial.domain.trialmember.TrialMemberRepository;
 import java.util.Map;

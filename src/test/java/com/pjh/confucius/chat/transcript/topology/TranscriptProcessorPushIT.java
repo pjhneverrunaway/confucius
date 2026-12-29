@@ -7,9 +7,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.pjh.confucius.chat.transcript.dto.SystemMessageRequested;
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
-import com.pjh.confucius.chat.transcript.service.TranscriptReader;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
+import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.model.SystemMessageType;
+import com.pjh.confucius.chat.service.TranscriptReader;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.HashMap;

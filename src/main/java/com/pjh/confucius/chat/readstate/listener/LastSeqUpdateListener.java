@@ -1,7 +1,7 @@
 package com.pjh.confucius.chat.readstate.listener;
 
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.topology.TranscriptTopology;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
 import com.pjh.confucius.trial.domain.trial.TrialRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;

@@ -1,15 +1,16 @@
-package com.pjh.confucius.chat.transcript.topology;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
-import com.pjh.confucius.chat.nonce.model.NonceKey;
-import com.pjh.confucius.chat.transcript.dto.ChatMessageRequested;
-import com.pjh.confucius.chat.transcript.dto.SystemMessageRequested;
-import com.pjh.confucius.chat.transcript.model.ChatMessageEntry;
-import com.pjh.confucius.chat.transcript.model.SystemMessageEntry;
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptKey;
+import com.pjh.confucius.chat.model.NonceKey;
+import com.pjh.confucius.chat.dto.ChatMessageRequested;
+import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.model.ChatMessageEntry;
+import com.pjh.confucius.chat.model.SystemMessageEntry;
+import com.pjh.confucius.chat.model.SystemMessageType;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.model.TranscriptKey;
 import java.time.Instant;
 import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.streams.processor.api.Processor;
 import org.apache.kafka.streams.processor.api.ProcessorContext;

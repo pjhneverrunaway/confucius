@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.nonce.model;
+package com.pjh.confucius.chat.model;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;

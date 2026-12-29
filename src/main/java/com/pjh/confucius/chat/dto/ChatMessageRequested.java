@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.dto;
+package com.pjh.confucius.chat.dto;
 
 import java.util.UUID;
 

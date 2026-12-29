@@ -1,7 +1,7 @@
-package com.pjh.confucius.chat.transcript.topology;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptKey;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.model.TranscriptKey;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

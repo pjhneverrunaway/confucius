@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.model;
+package com.pjh.confucius.chat.model;
 
 import java.nio.ByteBuffer;
 import java.util.UUID;

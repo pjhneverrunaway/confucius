@@ -3,11 +3,13 @@ package com.pjh.confucius.chat.transcript.topology;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.pjh.confucius.chat.nonce.model.NonceKey;
-import com.pjh.confucius.chat.transcript.dto.ChatMessageRequested;
-import com.pjh.confucius.chat.transcript.model.ChatMessageEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.model.TranscriptKey;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
+import com.pjh.confucius.chat.model.NonceKey;
+import com.pjh.confucius.chat.dto.ChatMessageRequested;
+import com.pjh.confucius.chat.model.ChatMessageEntry;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.model.TranscriptKey;
 import java.util.Properties;
 import java.util.UUID;
 import org.apache.kafka.common.serialization.Serdes;

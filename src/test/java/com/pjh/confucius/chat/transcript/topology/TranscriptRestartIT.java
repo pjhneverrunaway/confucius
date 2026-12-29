@@ -4,13 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
-import com.pjh.confucius.chat.transcript.model.ChatMessageEntry;
-import com.pjh.confucius.chat.transcript.model.SystemMessageEntry;
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
-import com.pjh.confucius.chat.transcript.model.TranscriptEntry;
-import com.pjh.confucius.chat.transcript.service.StoreRestoringException;
-import com.pjh.confucius.chat.transcript.service.TranscriptReader;
-import java.io.IOException;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
+import com.pjh.confucius.chat.model.ChatMessageEntry;
+import com.pjh.confucius.chat.model.SystemMessageEntry;
+import com.pjh.confucius.chat.model.SystemMessageType;
+import com.pjh.confucius.chat.model.TranscriptEntry;
+import com.pjh.confucius.chat.service.exception.StoreRestoringException;
+import com.pjh.confucius.chat.service.TranscriptReader;
+
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.HashMap;

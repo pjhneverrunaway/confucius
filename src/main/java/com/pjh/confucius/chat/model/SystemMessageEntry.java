@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.transcript.model;
+package com.pjh.confucius.chat.model;
 
 import java.time.Instant;
 import java.util.UUID;
