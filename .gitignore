@@ -39,3 +39,6 @@ out/
 
 ### macOS ###
 .DS_Store
+
+### Environment ###
+.env
