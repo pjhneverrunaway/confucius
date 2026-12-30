@@ -1,6 +1,6 @@
-package com.pjh.confucius.chat.readstate.listener;
+package com.pjh.confucius.chat.event;
 
-import com.pjh.confucius.chat.readstate.model.ReadSeqKey;
+import com.pjh.confucius.chat.model.ReadSeqKey;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.context.event.EventListener;

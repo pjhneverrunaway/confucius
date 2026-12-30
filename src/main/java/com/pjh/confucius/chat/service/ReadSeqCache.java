@@ -1,6 +1,6 @@
-package com.pjh.confucius.chat.readstate;
+package com.pjh.confucius.chat.service;
 
-import com.pjh.confucius.chat.readstate.model.ReadSeqKey;
+import com.pjh.confucius.chat.model.ReadSeqKey;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;

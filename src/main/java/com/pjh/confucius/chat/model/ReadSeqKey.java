@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.readstate.model;
+package com.pjh.confucius.chat.model;
 
 import java.util.UUID;
 

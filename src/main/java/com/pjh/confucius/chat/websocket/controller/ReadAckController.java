@@ -1,5 +1,6 @@
-package com.pjh.confucius.chat.readstate;
+package com.pjh.confucius.chat.websocket.controller;
 
+import com.pjh.confucius.chat.service.ReadSeqCache;
 import java.security.Principal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

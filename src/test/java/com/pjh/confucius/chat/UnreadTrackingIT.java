@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.pjh.confucius.chat.model.NonceKey;
-import com.pjh.confucius.chat.readstate.ReadSeqCache;
-import com.pjh.confucius.chat.readstate.ReadSeqFlushScheduler;
+import com.pjh.confucius.chat.service.ReadSeqCache;
+import com.pjh.confucius.chat.service.ReadSeqFlushScheduler;
 import com.pjh.confucius.chat.dto.ChatMessageRequested;
 import com.pjh.confucius.chat.dto.SystemMessageRequested;
 import com.pjh.confucius.chat.model.SystemMessageType;

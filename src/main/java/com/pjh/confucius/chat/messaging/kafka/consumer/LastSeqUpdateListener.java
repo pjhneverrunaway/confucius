@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.readstate.listener;
+package com.pjh.confucius.chat.messaging.kafka.consumer;
 
 import com.pjh.confucius.chat.model.TranscriptEntry;
 import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
