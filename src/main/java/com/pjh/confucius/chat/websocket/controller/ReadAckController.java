@@ -1,6 +1,7 @@
 package com.pjh.confucius.chat.websocket.controller;
 
 import com.pjh.confucius.chat.service.ReadSeqCache;
+import com.pjh.confucius.chat.websocket.controller.dto.ReadAckRequest;
 import java.security.Principal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -19,9 +20,6 @@ import org.springframework.stereotype.Controller;
 @Controller
 @RequiredArgsConstructor
 public class ReadAckController {
-
-    public record ReadAckRequest(long seq) {
-    }
 
     private final ReadSeqCache readSeqCache;
 

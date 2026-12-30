@@ -1,6 +1,6 @@
 package com.pjh.confucius.chat.service;
 
-import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessageRequested;
 import com.pjh.confucius.chat.model.SystemMessageType;
 import com.pjh.confucius.outbox.OutboxEvent;
 import com.pjh.confucius.outbox.OutboxEventRepository;

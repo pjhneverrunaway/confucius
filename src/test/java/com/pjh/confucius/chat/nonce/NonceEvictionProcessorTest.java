@@ -3,7 +3,7 @@ package com.pjh.confucius.chat.nonce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.pjh.confucius.chat.dto.NonceEvictionRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.NonceEvictionRequested;
 import com.pjh.confucius.chat.model.NonceKey;
 import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
 import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;

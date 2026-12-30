@@ -1,6 +1,6 @@
 package com.pjh.confucius.chat.messaging.kafka.producer;
 
-import com.pjh.confucius.chat.dto.NonceEvictionRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.NonceEvictionRequested;
 import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

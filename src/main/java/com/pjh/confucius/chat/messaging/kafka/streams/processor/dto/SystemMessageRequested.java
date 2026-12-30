@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.dto;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor.dto;
 
 import com.pjh.confucius.chat.model.SystemMessageType;
 import java.util.Map;

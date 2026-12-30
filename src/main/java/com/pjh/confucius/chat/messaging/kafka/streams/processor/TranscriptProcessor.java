@@ -1,11 +1,12 @@
 package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
 import com.pjh.confucius.chat.model.NonceKey;
-import com.pjh.confucius.chat.dto.ChatMessageRequested;
-import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.ChatMessagePush;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.ChatMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessagePush;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessageRequested;
 import com.pjh.confucius.chat.model.ChatMessageEntry;
 import com.pjh.confucius.chat.model.SystemMessageEntry;
-import com.pjh.confucius.chat.model.SystemMessageType;
 import com.pjh.confucius.chat.model.TranscriptEntry;
 import com.pjh.confucius.chat.model.TranscriptKey;
 import java.time.Instant;
@@ -35,18 +36,6 @@ public class TranscriptProcessor implements Processor<UUID, String, UUID, Transc
 
     public static final String MESSAGE_STORE_NAME = "messageStore";
     public static final String NONCE_STORE_NAME = "nonceStore";
-
-    /**
-     * Pre-002 wire shape, preserved so existing subscribers see no change
-     * (003-unread-tracking research.md §3). Package-private, not private
-     * — asserted on directly by tests in this package (e.g.
-     * TranscriptProcessorPushIT).
-     */
-    record SystemMessagePush(UUID trialId, long seq, SystemMessageType type, String payload, Instant createdAt) {
-    }
-
-    record ChatMessagePush(UUID trialId, long seq, UUID memberId, String content, Instant createdAt) {
-    }
 
     private final ObjectMapper objectMapper;
     private final SimpMessagingTemplate messagingTemplate;

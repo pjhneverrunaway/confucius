@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
 import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
 import com.pjh.confucius.chat.model.NonceKey;
-import com.pjh.confucius.chat.dto.ChatMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.ChatMessageRequested;
 import com.pjh.confucius.chat.model.ChatMessageEntry;
 import com.pjh.confucius.chat.model.TranscriptEntry;
 import com.pjh.confucius.chat.model.TranscriptKey;

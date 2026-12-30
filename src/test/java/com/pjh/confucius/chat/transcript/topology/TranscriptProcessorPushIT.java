@@ -8,8 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
-import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
-import com.pjh.confucius.chat.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessagePush;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessageRequested;
 import com.pjh.confucius.chat.model.SystemMessageType;
 import com.pjh.confucius.chat.service.TranscriptReader;
 import java.nio.file.Files;
@@ -86,7 +86,7 @@ class TranscriptProcessorPushIT {
 
         ArgumentCaptor<Object> pushed = ArgumentCaptor.forClass(Object.class);
         verify(messagingTemplate).convertAndSend(eq("/topic/trials/" + trialId), pushed.capture());
-        TranscriptProcessor.SystemMessagePush pushedMessage = (TranscriptProcessor.SystemMessagePush) pushed.getValue();
+        SystemMessagePush pushedMessage = (SystemMessagePush) pushed.getValue();
         assertThat(pushedMessage.trialId()).isEqualTo(trialId);
         assertThat(pushedMessage.seq()).isEqualTo(1L);
         assertThat(pushedMessage.type()).isEqualTo(SystemMessageType.MEMBER_JOINED);
