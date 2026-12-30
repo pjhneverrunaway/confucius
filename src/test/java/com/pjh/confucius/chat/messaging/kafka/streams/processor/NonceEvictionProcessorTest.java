@@ -1,4 +1,4 @@
-package com.pjh.confucius.chat.nonce;
+package com.pjh.confucius.chat.messaging.kafka.streams.processor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;

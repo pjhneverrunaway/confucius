@@ -126,12 +126,12 @@ and US2 (T012, for `ReadAckController`'s final location) being complete.
 layout, then validate the whole refactor compiles and passes with zero
 assertion changes.
 
-- [ ] T018 [P] Relocate `src/test/java/com/pjh/confucius/chat/transcript/topology/{MessageStoreBenchmarkIT,OutboxRelayProcessorTest,TranscriptProcessorPushIT,TranscriptProcessorTest,TranscriptRestartIT,TranscriptTopologyIT}.java` to `src/test/java/com/pjh/confucius/chat/messaging/kafka/streams/processor/`; update each file's package declaration and any import of a class moved in US1/US2/US3
-- [ ] T019 [P] Relocate `src/test/java/com/pjh/confucius/chat/nonce/NonceEvictionProcessorTest.java` to `src/test/java/com/pjh/confucius/chat/messaging/kafka/streams/processor/NonceEvictionProcessorTest.java`; update its package declaration and imports
-- [ ] T020 Delete the now-empty `src/test/java/com/pjh/confucius/chat/transcript/` and `src/test/java/com/pjh/confucius/chat/nonce/` directories once T018-T019 are complete
-- [ ] T021 Run `./gradlew compileJava compileTestJava` and resolve any remaining import error surfaced by the moves above (quickstart.md Setup)
-- [ ] T022 Run quickstart.md's 8 validation scenarios (directory/grep checks for SC-001 through SC-003, SC-005, SC-006) and confirm each passes
-- [ ] T023 Run `./gradlew test --tests "com.pjh.confucius.chat.*" --tests "com.pjh.confucius.trial.*"` (quickstart.md step 8 / spec.md SC-004) and confirm all green with zero assertion changes
+- [X] T018 [P] Relocate `src/test/java/com/pjh/confucius/chat/transcript/topology/{MessageStoreBenchmarkIT,OutboxRelayProcessorTest,TranscriptProcessorPushIT,TranscriptProcessorTest,TranscriptRestartIT,TranscriptTopologyIT}.java` to `src/test/java/com/pjh/confucius/chat/messaging/kafka/streams/processor/`; update each file's package declaration and any import of a class moved in US1/US2/US3
+- [X] T019 [P] Relocate `src/test/java/com/pjh/confucius/chat/nonce/NonceEvictionProcessorTest.java` to `src/test/java/com/pjh/confucius/chat/messaging/kafka/streams/processor/NonceEvictionProcessorTest.java`; update its package declaration and imports
+- [X] T020 Delete the now-empty `src/test/java/com/pjh/confucius/chat/transcript/` and `src/test/java/com/pjh/confucius/chat/nonce/` directories once T018-T019 are complete
+- [X] T021 Run `./gradlew compileJava compileTestJava` and resolve any remaining import error surfaced by the moves above (quickstart.md Setup)
+- [X] T022 Run quickstart.md's 8 validation scenarios (directory/grep checks for SC-001 through SC-003, SC-005, SC-006) and confirm each passes
+- [X] T023 Run `./gradlew test --tests "com.pjh.confucius.chat.*" --tests "com.pjh.confucius.trial.*"` (quickstart.md step 8 / spec.md SC-004) and confirm all green with zero assertion changes
 
 ---
 
