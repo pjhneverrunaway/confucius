@@ -3,15 +3,16 @@ package com.pjh.confucius.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.pjh.confucius.chat.nonce.model.NonceKey;
-import com.pjh.confucius.chat.readstate.ReadSeqCache;
-import com.pjh.confucius.chat.readstate.ReadSeqFlushScheduler;
-import com.pjh.confucius.chat.transcript.dto.ChatMessageRequested;
-import com.pjh.confucius.chat.transcript.dto.SystemMessageRequested;
-import com.pjh.confucius.chat.transcript.model.SystemMessageType;
-import com.pjh.confucius.chat.transcript.service.TranscriptReader;
-import com.pjh.confucius.chat.transcript.topology.TranscriptProcessor;
-import com.pjh.confucius.chat.transcript.topology.TranscriptTopology;
+import com.pjh.confucius.chat.model.NonceKey;
+import com.pjh.confucius.chat.model.ReadSeqKey;
+import com.pjh.confucius.chat.service.ReadSeqCache;
+import com.pjh.confucius.chat.service.ReadSeqFlushScheduler;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.ChatMessageRequested;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.SystemMessageRequested;
+import com.pjh.confucius.chat.model.SystemMessageType;
+import com.pjh.confucius.chat.service.TranscriptReader;
+import com.pjh.confucius.chat.messaging.kafka.streams.processor.TranscriptProcessor;
+import com.pjh.confucius.chat.messaging.kafka.streams.config.TranscriptTopology;
 import com.pjh.confucius.member.domain.Member;
 import com.pjh.confucius.member.domain.MemberRepository;
 import com.pjh.confucius.test.AuthTestSupport;
@@ -160,7 +161,7 @@ class UnreadTrackingIT {
 
         // Simulate a read-acknowledgment reaching ReadSeqCache (003-unread-tracking research.md §7 — same
         // mechanism regardless of who produced the acknowledged entry), then flush.
-        readSeqCache.recordRead(trialId, memberId, 2L);
+        readSeqCache.recordRead(new ReadSeqKey(trialId, memberId), 2L);
         readSeqFlushScheduler.flush();
 
         await().atMost(Duration.ofSeconds(10))
