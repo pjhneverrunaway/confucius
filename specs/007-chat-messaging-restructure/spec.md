@@ -287,6 +287,22 @@ is its own top-level file under the relevant `dto/` folder.
   `SystemMessageService.append(...)`) MUST be updated to the new
   `chat/service/SystemMessageService` and `chat/model/SystemMessageType` locations,
   with no other change to either class.
+- **FR-010**: `SessionTrialMemberRegistry` MUST be renamed to
+  `SessionSubscriptionListener` — found during post-implementation review to
+  be the only class in `chat/event/` whose name didn't read as a listener,
+  despite being one (an `@EventListener` on `SessionSubscribeEvent`, exactly
+  like its sibling `TrialDisconnectListener` is on `SessionDisconnectEvent`).
+  No behavior change — rename only.
+- **FR-011**: `ReadSeqCache.recordRead`/`.get` MUST take a `ReadSeqKey`
+  directly instead of two raw `UUID` parameters that get re-wrapped into a
+  `ReadSeqKey` internally — found during post-implementation review:
+  `TrialDisconnectListener` already holds a `ReadSeqKey` (from
+  `SessionSubscriptionListener.remove()`) and was decomposing it into
+  `trialId`/`memberId` only to have `ReadSeqCache.get` immediately
+  reconstruct the same key, pure ceremony with no benefit. `ReadAckController`
+  (which starts from two raw UUIDs, not an existing key) constructs a
+  `ReadSeqKey` at the call site instead. No behavior change — call-site
+  simplification only.
 
 ### Key Entities
 

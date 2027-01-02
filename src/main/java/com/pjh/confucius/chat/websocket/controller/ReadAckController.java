@@ -1,5 +1,6 @@
 package com.pjh.confucius.chat.websocket.controller;
 
+import com.pjh.confucius.chat.model.ReadSeqKey;
 import com.pjh.confucius.chat.service.ReadSeqCache;
 import com.pjh.confucius.chat.websocket.controller.dto.ReadAckRequest;
 import java.security.Principal;
@@ -25,6 +26,6 @@ public class ReadAckController {
 
     @MessageMapping("/trials/{trialId}/read")
     public void acknowledge(@DestinationVariable UUID trialId, @Payload ReadAckRequest request, Principal principal) {
-        readSeqCache.recordRead(trialId, UUID.fromString(principal.getName()), request.seq());
+        readSeqCache.recordRead(new ReadSeqKey(trialId, UUID.fromString(principal.getName())), request.seq());
     }
 }

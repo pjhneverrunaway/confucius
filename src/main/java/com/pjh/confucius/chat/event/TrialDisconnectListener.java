@@ -18,7 +18,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 @RequiredArgsConstructor
 public class TrialDisconnectListener {
 
-    private final SessionTrialMemberRegistry registry;
+    private final SessionSubscriptionListener registry;
     private final ReadSeqCache readSeqCache;
     private final ReadSeqFlushScheduler readSeqFlushScheduler;
 
@@ -28,7 +28,7 @@ public class TrialDisconnectListener {
         if (key == null) {
             return;
         }
-        Long seq = readSeqCache.get(key.trialId(), key.memberId());
+        Long seq = readSeqCache.get(key);
         if (seq == null) {
             return;
         }

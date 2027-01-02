@@ -133,6 +133,12 @@ assertion changes.
 - [X] T022 Run quickstart.md's 8 validation scenarios (directory/grep checks for SC-001 through SC-003, SC-005, SC-006) and confirm each passes
 - [X] T023 Run `./gradlew test --tests "com.pjh.confucius.chat.*" --tests "com.pjh.confucius.trial.*"` (quickstart.md step 8 / spec.md SC-004) and confirm all green with zero assertion changes
 
+### Post-implementation review findings (spec.md FR-010, FR-011)
+
+- [X] T024 Rename `chat/event/SessionTrialMemberRegistry.java` to `chat/event/SessionSubscriptionListener.java` (class + file); update `TrialDisconnectListener`'s reference (spec.md FR-010)
+- [X] T025 Change `ReadSeqCache.recordRead`/`.get` to take a `ReadSeqKey` parameter instead of two raw `UUID`s; update the three call sites (`ReadAckController`, `TrialDisconnectListener`, `UnreadTrackingIT`) accordingly (spec.md FR-011)
+- [X] T026 Re-run `./gradlew compileJava compileTestJava` and the full `chat.*`+`trial.*` test suite to confirm T024-T025 introduced no behavior change
+
 ---
 
 ## Dependencies & Execution Order

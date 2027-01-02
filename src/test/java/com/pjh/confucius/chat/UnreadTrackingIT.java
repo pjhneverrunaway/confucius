@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.pjh.confucius.chat.model.NonceKey;
+import com.pjh.confucius.chat.model.ReadSeqKey;
 import com.pjh.confucius.chat.service.ReadSeqCache;
 import com.pjh.confucius.chat.service.ReadSeqFlushScheduler;
 import com.pjh.confucius.chat.messaging.kafka.streams.processor.dto.ChatMessageRequested;
@@ -160,7 +161,7 @@ class UnreadTrackingIT {
 
         // Simulate a read-acknowledgment reaching ReadSeqCache (003-unread-tracking research.md §7 — same
         // mechanism regardless of who produced the acknowledged entry), then flush.
-        readSeqCache.recordRead(trialId, memberId, 2L);
+        readSeqCache.recordRead(new ReadSeqKey(trialId, memberId), 2L);
         readSeqFlushScheduler.flush();
 
         await().atMost(Duration.ofSeconds(10))

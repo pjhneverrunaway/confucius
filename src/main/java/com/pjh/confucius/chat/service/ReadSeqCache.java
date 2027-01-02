@@ -2,7 +2,6 @@ package com.pjh.confucius.chat.service;
 
 import com.pjh.confucius.chat.model.ReadSeqKey;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
@@ -18,12 +17,12 @@ public class ReadSeqCache {
     private final ConcurrentHashMap<ReadSeqKey, Long> cache = new ConcurrentHashMap<>();
 
     /** Keeps the max across repeated calls for the same key. */
-    public void recordRead(UUID trialId, UUID memberId, long seq) {
-        cache.merge(new ReadSeqKey(trialId, memberId), seq, Math::max);
+    public void recordRead(ReadSeqKey key, long seq) {
+        cache.merge(key, seq, Math::max);
     }
 
-    public Long get(UUID trialId, UUID memberId) {
-        return cache.get(new ReadSeqKey(trialId, memberId));
+    public Long get(ReadSeqKey key) {
+        return cache.get(key);
     }
 
     /** Snapshot for ReadSeqFlushScheduler's periodic flush — not cleared here, the flush itself is idempotent. */
